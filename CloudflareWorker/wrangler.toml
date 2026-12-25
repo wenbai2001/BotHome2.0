@@ -11,7 +11,7 @@ crons = ["14 5 * * *"]
 # Then replace the placeholder id below (or bind DUALCITY_KV in Cloudflare Dashboard).
 [[kv_namespaces]]
 binding = "DUALCITY_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "ebe275d2e5274dbca21664ace89081f3"
 
 [vars]
 VAPID_SUBJECT = "mailto:dualcity@example.com"

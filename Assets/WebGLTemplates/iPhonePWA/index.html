@@ -505,9 +505,10 @@
     }
 
     // ===== App State & Cloud Sync Store =====
+    const DEFAULT_WORKER_URL = "https://dualcity-sync.1806762783.workers.dev";
     const store = {
       role: localStorage.getItem("dc_role") || "hz",
-      workerUrl: (localStorage.getItem("dc_worker_url") || "").replace(/\/+$/, ""),
+      workerUrl: (localStorage.getItem("dc_worker_url") || DEFAULT_WORKER_URL).replace(/\/+$/, ""),
       roomCode: localStorage.getItem("dc_room_code") || "hz-sg-1314",
       anniversary: JSON.parse(localStorage.getItem("dc_anniversary") || '{"startDate":"","nextMeetDate":"","custom1314Msg":""}'),
       dailyQuestion: JSON.parse(localStorage.getItem("dc_daily_q") || "null"),
