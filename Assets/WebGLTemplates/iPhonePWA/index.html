@@ -36,6 +36,8 @@
       height: 100%;
       display: block;
       background: #1e1b2e;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
     }
     #loading-screen {
       position: fixed;
@@ -227,9 +229,11 @@
         toastTimer = setTimeout(() => { toast.style.display = "none"; }, 4500);
       };
 
-      window.DualCityOpenNoteInput = function (gameObjectName, methodName, initialText) {
+      const modalTitle = document.querySelector(".note-sheet-title");
+      window.DualCityOpenNoteInput = function (gameObjectName, methodName, initialText, titleText) {
         callbackObj = gameObjectName;
         callbackMethod = methodName;
+        if (modalTitle && titleText) modalTitle.textContent = titleText;
         input.value = initialText || "";
         modal.classList.add("open");
         setTimeout(() => input.focus(), 60);
