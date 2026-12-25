@@ -288,9 +288,11 @@
       productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       showBanner: (msg, type) => {
+        console.warn("[Unity Banner]", type, msg);
         if (type === "error") {
-          console.error("[Unity]", msg);
-          loadingText.textContent = "出错了: " + msg;
+          const errBox = document.getElementById("loading-text");
+          if (errBox) errBox.textContent = "运行报错: " + msg;
+          else if (typeof window.DualCityShowToast === "function") window.DualCityShowToast("报错: " + msg);
         }
       }
     };

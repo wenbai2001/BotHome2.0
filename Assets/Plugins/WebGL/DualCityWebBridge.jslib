@@ -1,28 +1,35 @@
 mergeInto(LibraryManager.library, {
   DualCity_OpenNoteInput: function (gameObjectPtr, methodPtr, initialTextPtr, titlePtr) {
-    var goName = UTF8ToString(gameObjectPtr);
-    var methodName = UTF8ToString(methodPtr);
-    var initialText = UTF8ToString(initialTextPtr);
-    var titleText = UTF8ToString(titlePtr);
-    if (typeof window.DualCityOpenNoteInput === "function") {
-      window.DualCityOpenNoteInput(goName, methodName, initialText, titleText);
+    try {
+      var goName = UTF8ToString(gameObjectPtr);
+      var methodName = UTF8ToString(methodPtr);
+      var initialText = UTF8ToString(initialTextPtr);
+      var titleText = UTF8ToString(titlePtr);
+      if (typeof window.DualCityOpenNoteInput === "function") {
+        window.DualCityOpenNoteInput(goName, methodName, initialText, titleText);
+      }
+    } catch (e) {
+      console.warn("[DualCityBridge] OpenNoteInput error:", e);
     }
   },
   DualCity_ShowToast: function (textPtr) {
-    var text = UTF8ToString(textPtr);
-    if (typeof window.DualCityShowToast === "function") {
-      window.DualCityShowToast(text);
+    try {
+      var text = UTF8ToString(textPtr);
+      if (typeof window.DualCityShowToast === "function") {
+        window.DualCityShowToast(text);
+      }
+    } catch (e) {
+      console.warn("[DualCityBridge] ShowToast error:", e);
     }
   },
-  DualCity_GetUrlRole: function () {
-    var role = "";
+  // Returns plain int (0=none, 1=hz, 2=sg) to avoid _malloc / Emscripten heap issues in Unity 6
+  DualCity_GetUrlRoleCode: function () {
     try {
       var params = new URLSearchParams(window.location.search);
-      role = (params.get("role") || "").toLowerCase();
+      var role = (params.get("role") || "").toLowerCase();
+      if (role === "hz" || role === "hangzhou") return 1;
+      if (role === "sg" || role === "singapore") return 2;
     } catch (e) {}
-    var bufferSize = lengthBytesUTF8(role) + 1;
-    var buffer = _malloc(bufferSize);
-    stringToUTF8(role, buffer, bufferSize);
-    return buffer;
+    return 0;
   }
 });
