@@ -1,0 +1,29 @@
+name: 1. Request Unity 6 License File (.alf)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  request-activation:
+    name: Generate Linux .alf for Unity 6000.3.5f2
+    runs-on: ubuntu-latest
+    container:
+      image: unityci/editor:ubuntu-6000.3.5f2-webgl-4
+    steps:
+      - name: Generate manual activation file (.alf)
+        run: |
+          UNITY_BIN="$(command -v unity-editor || echo /opt/unity/Editor/Unity)"
+          echo "Using Unity binary: $UNITY_BIN"
+          "$UNITY_BIN" -batchmode -nographics -createManualActivationFile -logfile /tmp/unity-alf.log || true
+          ls -la *.alf
+          if ! ls *.alf 1> /dev/null 2>&1; then
+            cat /tmp/unity-alf.log
+            exit 1
+          fi
+
+      - name: Upload .alf artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Unity-6000.3.5f2-Activation-ALF
+          path: "*.alf"
+          retention-days: 7

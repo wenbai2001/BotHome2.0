@@ -1,0 +1,76 @@
+name: 2. Build & Deploy DualCityHome (iPhone WebGL PWA)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-dualcity"
+  cancel-in-progress: true
+
+jobs:
+  build-webgl:
+    name: Build Unity 6 WebGL (iPhone PWA)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-WebGL-6000.3.5f2-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-WebGL-6000.3.5f2-
+
+      - name: Build WebGL with GameCI
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          customImage: unityci/editor:ubuntu-6000.3.5f2-webgl-4
+          targetPlatform: WebGL
+          buildsPath: build
+          buildName: WebGL
+          buildMethod: DualCity.Editor.DualCitySceneBuilder.BuildWebGLForCI
+          allowDirtyBuild: true
+
+      - name: Verify WebGL output
+        run: |
+          ls -la build/WebGL/WebGL
+          test -f build/WebGL/WebGL/index.html
+
+      - name: Upload downloadable WebGL zip (for Cloudflare Pages / backup)
+        uses: actions/upload-artifact@v4
+        with:
+          name: DualCityHome-WebGL-PWA
+          path: build/WebGL/WebGL
+          retention-days: 14
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/WebGL/WebGL
+
+  deploy-pages:
+    name: Deploy to GitHub Pages
+    needs: build-webgl
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
