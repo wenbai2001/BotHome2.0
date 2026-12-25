@@ -1,5 +1,5 @@
 /**
- * DualCityHome Free Cloudflare Worker (v1.0.0)
+ * BotHome2.0 Free Cloudflare Worker (v1.0.0)
  * - Real-time Two-Phone Sync (Hangzhou <-> Singapore: scenes, poses, lamps, paper planes, pokes, notes, alarms, daily question)
  * - Exact 13:14:00 UTC+8 Daily iOS Lock-Screen Web Push (RFC 8292 VAPID ES256 + RFC 8291 aes128gcm, 100% pure Web Crypto API!)
  * - Zero npm dependencies — runs natively on Cloudflare Workers Free Tier ($0/month).
@@ -315,7 +315,7 @@ export default {
     if (url.pathname === "/" || url.pathname === "/health") {
       return jsonResp({
         ok: true,
-        service: "DualCityHome Sync & 13:14 Web Push",
+        service: "BotHome2.0 Sync & 13:14 Web Push",
         utc8Date: today.dateStr,
         utc8Time: today.timeStr,
         vapidConfigured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),

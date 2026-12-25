@@ -1,4 +1,4 @@
-name: 2. Build & Deploy DualCityHome (iPhone WebGL PWA)
+name: 2. Build & Deploy BotHome2.0 (iPhone WebGL PWA)
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages-dualcity"
+  group: "pages-bothome"
   cancel-in-progress: true
 
 jobs:
@@ -65,12 +65,12 @@ jobs:
           publish_branch: web-dist
           publish_dir: build/WebGL/WebGL
           force_orphan: true
-          commit_message: "chore: publish DualCityHome WebGL + EdgeOne proxy"
+          commit_message: "chore: publish BotHome2.0 WebGL + EdgeOne proxy"
 
-      - name: Upload downloadable WebGL zip (for Cloudflare Pages / backup)
+      - name: Upload downloadable WebGL zip (for EdgeOne / backup)
         uses: actions/upload-artifact@v4
         with:
-          name: DualCityHome-WebGL-PWA
+          name: BotHome2.0-WebGL-PWA
           path: build/WebGL/WebGL
           retention-days: 14
 

@@ -40,9 +40,9 @@ self.addEventListener("fetch", (event) => {
 // ===== iOS 16.4+ Standalone PWA Native Web Push (13:14 Daily Reminder & Partner Alerts) =====
 self.addEventListener("push", (event) => {
   let data = {
-    title: "💕 13:14 双城小窝提醒",
+    title: "💕 13:14 BotHome2.0 提醒",
     body: "杭州 ↔ 新加坡心动时刻到啦，点开看看 TA 在干嘛~",
-    tag: "dualcity-1314",
+    tag: "bothome-1314",
     url: "./?trigger=1314"
   };
 

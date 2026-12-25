@@ -257,7 +257,7 @@
   <div id="loading-screen">
     <div class="logo-badge"></div>
     <div class="title">{{{ PRODUCT_NAME }}}</div>
-    <div class="subtitle">杭州 &harr; 新加坡 · 双城小窝 v1.0</div>
+    <div class="subtitle">BotHome2.0 · 杭州 &harr; 新加坡双城小窝</div>
     <div class="bar-bg"><div id="bar-fill"></div></div>
     <div id="loading-text">正在打开小窝... 0%</div>
   </div>
@@ -357,10 +357,10 @@
           <summary>首次使用必看：10 秒建好 iPhone 快捷指令（仅需 1 次）</summary>
           <div class="hint-small">
             1. 打开 iPhone 自带「快捷指令」App → 点右上角 <b>+</b> 新建。<br>
-            2. 顶部改名为 <b>DualCityAlarm</b>（区分大小写）。<br>
+            2. 顶部改名为 <b>BotHomeAlarm</b>（区分大小写）。<br>
             3. 点「添加操作」→ 搜索并选择 <b>创建闹钟</b>。<br>
             4. 点「时间」栏 → 选 <b>快捷指令输入</b> → 点「完成」即可！<br>
-            以后在双城小窝里点「写入 iPhone 原生时钟」，就会直接写入苹果「时钟」App。
+            以后在 BotHome2.0 里点「写入 iPhone 原生时钟」，就会直接写入苹果「时钟」App。
           </div>
         </details>
       </div>
@@ -402,7 +402,7 @@
 
       <div class="card-box">
         <div class="card-label">免费 Cloudflare 双机联机 & 13:14 锁屏系统推送</div>
-        <input class="dc-input" type="url" id="sync-worker-url" placeholder="粘贴你的 Worker 网址 https://dualcity-sync.xxx.workers.dev" style="margin-bottom:8px;">
+        <input class="dc-input" type="url" id="sync-worker-url" placeholder="粘贴你的 Worker 网址 https://bothome-sync.xxx.workers.dev" style="margin-bottom:8px;">
         <div class="row" style="margin-bottom:8px;">
           <input class="dc-input" type="text" id="sync-room-code" maxlength="36" placeholder="双人私密房间口令（如 hz-sg-1314）">
           <button class="btn btn-teal" id="btn-save-sync" style="flex:0 0 96px;">连接</button>
@@ -505,7 +505,7 @@
     }
 
     // ===== App State & Cloud Sync Store =====
-    const FALLBACK_WORKER_URL = "https://dualcity-sync.1806762783.workers.dev";
+    const FALLBACK_WORKER_URL = "https://bothome-sync.1806762783.workers.dev";
     const isCustomEdgeHost = !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname)
       && !window.location.hostname.endsWith(".github.io")
       && !window.location.hostname.endsWith(".workers.dev");
@@ -767,7 +767,7 @@
     // ===== iPhone Native Clock Alarm via Apple Shortcuts URL Scheme + .ics Fallback =====
     function launchIosShortcutAlarm(timeStr) {
       const cleanTime = (timeStr || "07:30").trim();
-      const url = `shortcuts://run-shortcut?name=${encodeURIComponent("DualCityAlarm")}&input=text&text=${encodeURIComponent(cleanTime)}`;
+      const url = `shortcuts://run-shortcut?name=${encodeURIComponent("BotHomeAlarm")}&input=text&text=${encodeURIComponent(cleanTime)}`;
       window.DualCityShowToast(`正在唤起快捷指令写入 ${cleanTime} iPhone 闹钟...`);
       window.location.href = url;
     }
@@ -780,16 +780,16 @@
       const pad = (n) => String(n).padStart(2, "0");
       const dt = `${target.getFullYear()}${pad(target.getMonth() + 1)}${pad(target.getDate())}T${pad(target.getHours())}${pad(target.getMinutes())}00`;
       const ics = [
-        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//DualCityHome//CN",
-        "BEGIN:VEVENT", `UID:dualcity-${Date.now()}@local`, `DTSTART:${dt}`, `DTEND:${dt}`,
-        `SUMMARY:⏰ ${label || "双城小窝提醒"}`,
-        "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", `DESCRIPTION:${label || "双城小窝提醒"}`, "END:VALARM",
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BotHome2.0//CN",
+        "BEGIN:VEVENT", `UID:bothome-${Date.now()}@local`, `DTSTART:${dt}`, `DTEND:${dt}`,
+        `SUMMARY:⏰ ${label || "BotHome2.0 提醒"}`,
+        "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", `DESCRIPTION:${label || "BotHome2.0 提醒"}`, "END:VALARM",
         "END:VEVENT", "END:VCALENDAR"
       ].join("\r\n");
       const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `DualCityAlarm_${hh}${pad(mm)}.ics`;
+      a.download = `BotHomeAlarm_${hh}${pad(mm)}.ics`;
       a.click();
       window.DualCityShowToast("已导出日历提醒 (.ics)，点「添加到日历」即可~");
     }
@@ -918,7 +918,7 @@
       try {
         const perm = await Notification.requestPermission();
         if (perm !== "granted") {
-          window.DualCityShowToast("未获得通知权限，请在 iPhone 设置 → 通知里允许 DualCityHome");
+          window.DualCityShowToast("未获得通知权限，请在 iPhone 设置 → 通知里允许 BotHome2.0");
           return;
         }
         const reg = swReg || (await navigator.serviceWorker.ready);

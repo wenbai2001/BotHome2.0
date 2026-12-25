@@ -1,4 +1,4 @@
-const UPSTREAM = "https://dualcity-sync.1806762783.workers.dev";
+const UPSTREAM = "https://bothome-sync.1806762783.workers.dev";
 
 export async function onRequest(context) {
   const req = context.request;

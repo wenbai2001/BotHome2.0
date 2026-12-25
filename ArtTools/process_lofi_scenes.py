@@ -15,11 +15,12 @@ import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
+PROJ_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BRAIN = r"C:\Users\gaobowen01\.gemini\antigravity\brain\adbc5ae4-f00f-4b07-9c63-45bad99d74df"
-OUT_SCENES = r"D:\UnityProjects\DualCityHome\Assets\PixelArt\Scenes"
-PREVIEW_OCCLUSION = r"D:\UnityProjects\DualCityHome\ArtTools\preview_v9_occlusion.png"
-PREVIEW_INTERACTIONS = r"D:\UnityProjects\DualCityHome\ArtTools\preview_v9_interactions.png"
-PREVIEW_ZOOM_QA = r"D:\UnityProjects\DualCityHome\ArtTools\preview_v9_zoom_qa.png"
+OUT_SCENES = os.path.join(PROJ_ROOT, "Assets", "PixelArt", "Scenes")
+PREVIEW_OCCLUSION = os.path.join(PROJ_ROOT, "ArtTools", "preview_v9_occlusion.png")
+PREVIEW_INTERACTIONS = os.path.join(PROJ_ROOT, "ArtTools", "preview_v9_interactions.png")
+PREVIEW_ZOOM_QA = os.path.join(PROJ_ROOT, "ArtTools", "preview_v9_zoom_qa.png")
 os.makedirs(OUT_SCENES, exist_ok=True)
 
 HZ_EMPTY_SRC = os.path.join(BRAIN, "hz_home_empty_v5_1798202741855.jpg")
@@ -947,7 +948,7 @@ def main():
     ], 3, PREVIEW_INTERACTIONS, tile_size=(640, 480))
 
     # Remove old temporary debug image if present
-    old_dbg = r"D:\UnityProjects\DualCityHome\ArtTools\debug_head_fringe.png"
+    old_dbg = os.path.join(PROJ_ROOT, "ArtTools", "debug_head_fringe.png")
     if os.path.exists(old_dbg):
         os.remove(old_dbg)
 

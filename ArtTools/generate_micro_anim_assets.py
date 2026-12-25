@@ -12,11 +12,12 @@ import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-SCENES_DIR = r"D:\UnityProjects\DualCityHome\Assets\PixelArt\Scenes"
-BLINKS_DIR = r"D:\UnityProjects\DualCityHome\Assets\PixelArt\Blinks"
-FX_DIR = r"D:\UnityProjects\DualCityHome\Assets\PixelArt\FX"
-PIXEL_DIR = r"D:\UnityProjects\DualCityHome\Assets\PixelArt"
-QA_BLINK = r"D:\UnityProjects\DualCityHome\ArtTools\preview_v10_blinks_qa.png"
+PROJ_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCENES_DIR = os.path.join(PROJ_ROOT, "Assets", "PixelArt", "Scenes")
+BLINKS_DIR = os.path.join(PROJ_ROOT, "Assets", "PixelArt", "Blinks")
+FX_DIR = os.path.join(PROJ_ROOT, "Assets", "PixelArt", "FX")
+PIXEL_DIR = os.path.join(PROJ_ROOT, "Assets", "PixelArt")
+QA_BLINK = os.path.join(PROJ_ROOT, "ArtTools", "preview_v10_blinks_qa.png")
 
 os.makedirs(BLINKS_DIR, exist_ok=True)
 os.makedirs(FX_DIR, exist_ok=True)
@@ -277,7 +278,7 @@ def main():
 
     generate_ambient_fx_and_icons()
 
-    old_grid = r"D:\UnityProjects\DualCityHome\ArtTools\_tmp_eye_grid.png"
+    old_grid = os.path.join(PROJ_ROOT, "ArtTools", "_tmp_eye_grid.png")
     if os.path.exists(old_grid):
         os.remove(old_grid)
 

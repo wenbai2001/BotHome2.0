@@ -1,4 +1,4 @@
-# DualCityHome 免费 Cloudflare Workers 部署指南（约 5 分钟，永久 0 元）
+# BotHome2.0 免费 Cloudflare Workers 部署指南（约 5 分钟，永久 0 元）
 
 部署后，你的两台 iPhone 将立即获得：
 - **真机实时双向同步**：切场景/姿态、开关灯、扔纸飞机、戳一戳、贴便利贴、每日一问、互设叫早闹钟全部同步
@@ -10,7 +10,7 @@
 
 在 PowerShell 运行：
 ```powershell
-python D:\UnityProjects\DualCityHome\CloudflareWorker\generate_vapid.py
+python D:\UnityProjects\BotHome2.0\CloudflareWorker\generate_vapid.py
 ```
 把终端打印出的 `VAPID_PUBLIC_KEY` 和 `VAPID_PRIVATE_KEY` 先留着备用。
 
@@ -20,7 +20,7 @@ python D:\UnityProjects\DualCityHome\CloudflareWorker\generate_vapid.py
 
 1. 打开 [Cloudflare Dashboard](https://dash.cloudflare.com/) 免费注册/登录（不需要绑信用卡）。
 2. 左侧菜单 **Storage & Databases → KV** → 点击 **Create a namespace**，名字填 `DUALCITY_KV`。
-3. 左侧菜单 **Workers & Pages → Create → Create Worker**，名字填 `dualcity-sync`，点 **Deploy**。
+3. 左侧菜单 **Workers & Pages → Create → Create Worker**，名字填 `bothome-sync`，点 **Deploy**。
 4. 点 **Edit code**，把本地 `CloudflareWorker/worker.js` 的全部内容粘贴覆盖进去，点右上角 **Deploy**。
 5. 回到该 Worker 页面，点顶部 **Settings**：
    - **Bindings → Add binding → KV namespace**：Variable name 填 `DUALCITY_KV`，选择刚才创建的 `DUALCITY_KV`。
@@ -29,7 +29,7 @@ python D:\UnityProjects\DualCityHome\CloudflareWorker\generate_vapid.py
      - 添加 `VAPID_PRIVATE_KEY`（填入第 1 步私钥，**选 Secret 加密保存**）
      - 添加 `VAPID_SUBJECT`（填 `mailto:你的邮箱@example.com`）
    - **Trigger Events → Cron Triggers → Add Cron Trigger**：填入 `14 5 * * *`（即每天 UTC 05:14 = 北京/新加坡时间 **13:14:00** 准时触发！）。
-6. 记下页面顶部的 Worker 网址，形如：`https://dualcity-sync.你的子域名.workers.dev`。
+6. 记下页面顶部的 Worker 网址，形如：`https://bothome-sync.你的子域名.workers.dev`。
 
 *(如果你本机装了 Node.js，也可以直接用 `wrangler.toml` 命令行一键部署：`npx wrangler kv namespace create DUALCITY_KV` → 填 id → `npx wrangler secret put VAPID_PUBLIC_KEY` → `npx wrangler secret put VAPID_PRIVATE_KEY` → `npx wrangler deploy`。)*
 
@@ -48,7 +48,7 @@ python D:\UnityProjects\DualCityHome\CloudflareWorker\generate_vapid.py
 
 ## 第 4 步（可选）：30 秒配置「iPhone 原生闹钟直连」快捷指令
 
-在两台 iPhone 的系统自带 **「快捷指令」** App 里新建一条快捷指令，命名为 **`DualCityAlarm`**：
+在两台 iPhone 的系统自带 **「快捷指令」** App 里新建一条快捷指令，命名为 **`BotHomeAlarm`**：
 1. 搜索并添加动作：**「创建闹钟」**
-2. 把「时间」改为 **「快捷指令输入」**（如果希望自动带标签，可先用「拆分文本（按 `|`）」再分别填入时间和标签；仅填「快捷指令输入」也已完全可用！）
-3. 之后在 DualCityHome 的 **Alarm** 面板里选时间点「一键写入 iPhone 闹钟」，就会直接把闹钟建进苹果原生「时钟」App！
+2. 把「时间」改为 **「快捷指令输入」**
+3. 之后在 BotHome2.0 的 **Alarm** 面板里选时间点「一键写入 iPhone 闹钟」，就会直接把闹钟建进苹果原生「时钟」App！

@@ -18,14 +18,14 @@ namespace DualCity.Editor
 {
     public static class DualCitySceneBuilder
     {
-        private const string ScenePath = "Assets/Scenes/DualCityHome.unity";
+        private const string ScenePath = "Assets/Scenes/BotHome.unity";
         private const string PixelDir = "Assets/PixelArt";
         private const string ScenesArtDir = "Assets/PixelArt/Scenes";
         private const string BlinksArtDir = "Assets/PixelArt/Blinks";
         private const float UiPPU = 16f;
         private const float ScenePPU = 960f / (360f / 26f); // 960x720 -> exact 13.846 x 10.385 world units (zero layout shift!)
 
-        [MenuItem("DualCity/1. Rebuild 2D Pixel Shell Scene & Settings")]
+        [MenuItem("BotHome2.0/1. Rebuild 2D Pixel Shell Scene & Settings")]
         public static void RebuildAll()
         {
             ConfigureProjectSettings();
@@ -33,10 +33,10 @@ namespace DualCity.Editor
             BuildLoFiPixelScene();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[DualCity] v1.0.0 Crisp HD + Micro-Animations + 13:14 + Alarm + DailyQ + Sync Scene rebuilt!");
+            Debug.Log("[BotHome2.0] v1.0.0 Crisp HD + Micro-Animations + 13:14 + Alarm + DailyQ + Sync Scene rebuilt!");
         }
 
-        [MenuItem("DualCity/2. Build iPhone WebGL")]
+        [MenuItem("BotHome2.0/2. Build iPhone WebGL")]
         public static void BuildWebGL()
         {
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
@@ -120,7 +120,7 @@ namespace DualCity.Editor
             }
         }
 
-        [MenuItem("DualCity/3. Build Windows Quick Preview")]
+        [MenuItem("BotHome2.0/3. Build Windows Quick Preview")]
         public static void BuildWindowsPreview()
         {
             ConfigureProjectSettings();
@@ -129,7 +129,7 @@ namespace DualCity.Editor
 
             string outputDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Build", "WindowsPreview"));
             Directory.CreateDirectory(outputDir);
-            string exePath = Path.Combine(outputDir, "DualCityHome.exe");
+            string exePath = Path.Combine(outputDir, "BotHome2.0.exe");
 
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = 460;
@@ -168,8 +168,8 @@ namespace DualCity.Editor
 
         private static void ConfigureProjectSettings()
         {
-            PlayerSettings.companyName = "DualCity";
-            PlayerSettings.productName = "DualCityHome";
+            PlayerSettings.companyName = "BotHome";
+            PlayerSettings.productName = "BotHome2.0";
             PlayerSettings.bundleVersion = "1.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.resizableWindow = true;
