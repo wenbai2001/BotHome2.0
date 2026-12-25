@@ -1,0 +1,19 @@
+name = "dualcity-sync"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Every day at 05:14 UTC = 13:14:00 UTC+8 (Hangzhou & Singapore are BOTH UTC+8, zero DST!)
+[triggers]
+crons = ["14 5 * * *"]
+
+# Create your free KV namespace once via:
+#   npx wrangler kv namespace create DUALCITY_KV
+# Then replace the placeholder id below (or bind DUALCITY_KV in Cloudflare Dashboard).
+[[kv_namespaces]]
+binding = "DUALCITY_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[vars]
+VAPID_SUBJECT = "mailto:dualcity@example.com"
+# Set these two via `npx wrangler secret put VAPID_PUBLIC_KEY` & `VAPID_PRIVATE_KEY`
+# (or Cloudflare Dashboard -> Worker -> Settings -> Variables & Secrets)

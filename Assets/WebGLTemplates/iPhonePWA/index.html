@@ -12,7 +12,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="{{{ PRODUCT_NAME }}}">
-  <meta name="theme-color" content="#1e1b2e">
+  <meta name="theme-color" content="#18132d">
 
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -22,7 +22,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #1e1b2e;
+      background: #18132d;
       overscroll-behavior: none;
       touch-action: none;
       user-select: none;
@@ -35,9 +35,7 @@
       width: 100%;
       height: 100%;
       display: block;
-      background: #1e1b2e;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
+      background: #18132d;
     }
     #loading-screen {
       position: fixed;
@@ -49,136 +47,208 @@
       padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
       background: linear-gradient(180deg, #251e3e 0%, #1c2238 55%, #192b36 100%);
       color: #f8efe6;
-      z-index: 20;
+      z-index: 60;
       transition: opacity 0.4s ease;
     }
-    #loading-screen.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
+    #loading-screen.hidden { opacity: 0; pointer-events: none; }
     .logo-badge {
-      width: 72px;
-      height: 72px;
-      border-radius: 20px;
+      width: 72px; height: 72px; border-radius: 20px;
       background: url("icon.png") center/cover no-repeat, linear-gradient(135deg, #ff9a76, #64d2b4);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
-      margin-bottom: 18px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35); margin-bottom: 18px;
     }
-    .title {
-      font-size: 20px;
-      font-weight: 600;
-      letter-spacing: 2px;
-      margin-bottom: 6px;
-    }
-    .subtitle {
-      font-size: 13px;
-      color: rgba(248, 239, 230, 0.72);
-      margin-bottom: 22px;
-    }
-    .bar-bg {
-      width: 220px;
-      height: 7px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
-      overflow: hidden;
-    }
+    .title { font-size: 20px; font-weight: 600; letter-spacing: 2px; margin-bottom: 6px; }
+    .subtitle { font-size: 13px; color: rgba(248, 239, 230, 0.72); margin-bottom: 22px; }
+    .bar-bg { width: 220px; height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
     #bar-fill {
-      width: 0%;
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #ffbe86, #ff8fab, #7be0c3);
-      transition: width 0.12s linear;
+      width: 0%; height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #ffbe86, #ff8fab, #7be0c3); transition: width 0.12s linear;
     }
-    #loading-text {
-      margin-top: 12px;
+    #loading-text { margin-top: 12px; font-size: 12px; color: rgba(248, 239, 230, 0.75); }
+
+    /* Compact floating Love & 13:14 Strip sitting cleanly between TopBanner and HZ room card */
+    #love-pill {
+      position: fixed;
+      top: calc(env(safe-area-inset-top) + 7.4vh);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 24;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      max-width: 92vw;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(34, 26, 58, 0.82);
+      border: 1px solid rgba(255, 214, 170, 0.28);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fff2e2;
       font-size: 12px;
-      color: rgba(248, 239, 230, 0.75);
+      font-weight: 500;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.26);
+      cursor: pointer;
+    }
+    #love-pill.visible { display: flex; }
+    .sync-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #9ca3af; flex-shrink: 0;
+    }
+    .sync-dot.online { background: #5eead4; box-shadow: 0 0 6px #5eead4; }
+    .pill-badge {
+      padding: 1px 6px; border-radius: 999px;
+      background: rgba(255, 138, 171, 0.24); color: #ffb3c6; font-size: 11px; font-weight: 600;
     }
 
-    /* Native iOS Chinese keyboard overlay for Sticky Notes */
-    #note-modal {
+    #note-toast {
+      position: fixed;
+      top: calc(env(safe-area-inset-top) + 12.2vh);
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 88vw;
+      padding: 9px 15px;
+      border-radius: 16px;
+      background: rgba(255, 245, 218, 0.96);
+      color: #36251c;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.30);
+      z-index: 50;
+      display: none;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    /* Shared iOS Glass Bottom Sheet */
+    .dc-modal {
       position: fixed;
       inset: 0;
       display: none;
       align-items: flex-end;
       justify-content: center;
-      background: rgba(10, 10, 20, 0.55);
+      background: rgba(10, 8, 22, 0.62);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      z-index: 40;
-      padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+      z-index: 45;
+      padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
     }
-    #note-modal.open { display: flex; }
-    .note-sheet {
+    .dc-modal.open { display: flex; }
+    .dc-sheet {
       width: 100%;
-      max-width: 440px;
-      background: rgba(36, 32, 54, 0.96);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 20px;
-      padding: 16px;
+      max-width: 460px;
+      max-height: 82vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: rgba(32, 26, 52, 0.97);
+      border: 1px solid rgba(255, 222, 188, 0.18);
+      border-radius: 22px;
+      padding: 16px 16px 18px;
+      color: #f8f2ec;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.52);
+    }
+    .sheet-head {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+    }
+    .sheet-title { font-size: 16px; font-weight: 700; color: #ffdfb8; }
+    .sheet-close {
+      border: none; background: rgba(255, 255, 255, 0.12); color: #fff;
+      border-radius: 999px; width: 30px; height: 30px; font-size: 16px; cursor: pointer;
+    }
+    .tabs {
+      display: flex; gap: 8px; margin-bottom: 12px;
+      background: rgba(255, 255, 255, 0.06); padding: 4px; border-radius: 12px;
+    }
+    .tab-btn {
+      flex: 1; border: none; border-radius: 9px; padding: 8px 6px;
+      background: transparent; color: rgba(255, 255, 255, 0.72);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(90deg, rgba(255, 154, 118, 0.9), rgba(255, 126, 179, 0.9));
       color: #fff;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
     }
-    .note-sheet-title {
-      font-size: 15px;
-      font-weight: 600;
-      margin-bottom: 10px;
-      color: #ffdfb8;
+    .card-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 11px;
     }
-    #note-input {
-      width: 100%;
-      min-height: 76px;
-      border-radius: 12px;
+    .card-label { font-size: 12px; color: #ffcca4; font-weight: 600; margin-bottom: 6px; }
+    .question-text { font-size: 15px; line-height: 1.5; font-weight: 600; color: #fff7ee; }
+    .dc-input, .dc-textarea {
+      width: 100%; border-radius: 12px;
       border: 1px solid rgba(255, 255, 255, 0.18);
       background: rgba(255, 255, 255, 0.08);
-      color: #fff;
-      font-size: 16px;
-      padding: 10px 12px;
-      outline: none;
-      resize: none;
-      user-select: text;
-      -webkit-user-select: text;
+      color: #fff; font-size: 15px; padding: 10px 12px; outline: none;
+      user-select: text; -webkit-user-select: text;
     }
-    .note-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      margin-top: 12px;
+    .dc-textarea { min-height: 76px; resize: none; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+    .btn {
+      border: none; border-radius: 12px; padding: 10px 14px;
+      font-size: 14px; font-weight: 600; cursor: pointer; text-align: center;
     }
-    .note-btn {
-      border: none;
-      border-radius: 12px;
-      padding: 10px 18px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
+    .btn-primary { background: linear-gradient(90deg, #ff9a76, #ff7eb3); color: #fff; }
+    .btn-teal { background: linear-gradient(90deg, #38bdf8, #34d399); color: #0f172a; }
+    .btn-gold { background: linear-gradient(90deg, #fbbf24, #f59e0b); color: #2a1804; }
+    .btn-soft { background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.92); }
+    .btn-block { width: 100%; margin-top: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .chip {
+      border: 1px solid rgba(255, 222, 188, 0.25);
+      background: rgba(255, 255, 255, 0.08); color: #ffe8d2;
+      border-radius: 999px; padding: 5px 10px; font-size: 12px; cursor: pointer;
     }
-    .note-btn.cancel {
-      background: rgba(255, 255, 255, 0.12);
-      color: rgba(255, 255, 255, 0.85);
+    .answer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .answer-card {
+      background: rgba(255, 255, 255, 0.07); border-radius: 12px; padding: 10px;
+      font-size: 13px; line-height: 1.45;
     }
-    .note-btn.confirm {
-      background: linear-gradient(90deg, #ff9a76, #ff7eb3);
-      color: #fff;
+    .answer-locked {
+      filter: blur(5px); opacity: 0.55; pointer-events: none;
     }
-    #note-toast {
+    .hint-small { font-size: 12px; color: rgba(248, 239, 230, 0.72); line-height: 1.5; margin-top: 6px; }
+    .incoming-alarm {
+      background: linear-gradient(135deg, rgba(255, 126, 179, 0.24), rgba(255, 190, 134, 0.22));
+      border: 1px solid rgba(255, 174, 198, 0.52);
+      border-radius: 14px; padding: 12px; margin-bottom: 12px;
+    }
+
+    /* 13:14 Special Celebration Modal */
+    #celebration-1314 {
       position: fixed;
-      top: calc(56px + env(safe-area-inset-top));
-      left: 50%;
-      transform: translateX(-50%);
-      max-width: 86vw;
-      padding: 10px 16px;
-      border-radius: 16px;
-      background: rgba(255, 245, 214, 0.94);
-      color: #3a2b20;
-      font-size: 14px;
-      font-weight: 500;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-      z-index: 30;
+      inset: 0;
       display: none;
-      text-align: center;
-      pointer-events: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(12, 8, 26, 0.65);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 55;
+      padding: 20px;
     }
+    #celebration-1314.open { display: flex; }
+    .c1314-card {
+      width: 100%; max-width: 380px;
+      background: linear-gradient(160deg, rgba(54, 34, 78, 0.98), rgba(28, 24, 54, 0.98));
+      border: 1.5px solid rgba(255, 212, 128, 0.58);
+      border-radius: 24px; padding: 22px 18px 18px;
+      text-align: center; color: #fff7ed;
+      box-shadow: 0 20px 60px rgba(255, 126, 179, 0.28);
+    }
+    .c1314-time {
+      font-size: 44px; font-weight: 800; letter-spacing: 3px;
+      background: linear-gradient(90deg, #ffe29f, #ffa99f, #ff719a);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .c1314-sub { font-size: 13px; color: #ffdcb8; margin: 4px 0 12px; }
+    .c1314-quote {
+      font-size: 15px; line-height: 1.6; color: #fff;
+      background: rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 12px; margin-bottom: 14px;
+    }
+    details summary { cursor: pointer; font-size: 13px; color: #ffdfb8; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -187,84 +257,869 @@
   <div id="loading-screen">
     <div class="logo-badge"></div>
     <div class="title">{{{ PRODUCT_NAME }}}</div>
-    <div class="subtitle">杭州 &harr; 新加坡 · 双城小窝</div>
+    <div class="subtitle">杭州 &harr; 新加坡 · 双城小窝 v1.0</div>
     <div class="bar-bg"><div id="bar-fill"></div></div>
     <div id="loading-text">正在打开小窝... 0%</div>
   </div>
 
+  <!-- Floating Love & 13:14 Status Pill -->
+  <div id="love-pill" title="点击打开 13:14 时刻、倒计时与双机同步设置">
+    <span class="sync-dot" id="sync-dot"></span>
+    <span id="love-pill-text">杭州 ↔ 新加坡 3,580 km · 13:14</span>
+    <span class="pill-badge" id="love-pill-badge">13:14</span>
+  </div>
+
   <div id="note-toast"></div>
 
-  <div id="note-modal">
-    <div class="note-sheet">
-      <div class="note-sheet-title">贴一张冰箱便利贴</div>
-      <textarea id="note-input" maxlength="80" placeholder="写一句想对 TA 说的话..."></textarea>
-      <div class="note-actions">
-        <button class="note-btn cancel" id="note-cancel">取消</button>
-        <button class="note-btn confirm" id="note-confirm">贴上去</button>
+  <!-- 1. Daily Question (Blind Reveal) + Sticky Note Modal -->
+  <div class="dc-modal" id="daily-modal">
+    <div class="dc-sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">💌 双城互动 · 每日一问 & 便利贴</div>
+        <button class="sheet-close" data-close="daily-modal">&times;</button>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-daily-q">今日一问（盲盒）</button>
+        <button class="tab-btn" id="tab-daily-note">冰箱便利贴</button>
+      </div>
+
+      <div id="pane-daily-q">
+        <div class="card-box">
+          <div class="card-label" id="dq-date-label">今日一问</div>
+          <div class="question-text" id="dq-question-text"></div>
+        </div>
+        <div class="card-box">
+          <div class="card-label" id="dq-my-label">写下你的回答（双方答完同时解锁）</div>
+          <textarea class="dc-textarea" id="dq-answer-input" maxlength="200" placeholder="写点只给 TA 看的真心话..."></textarea>
+          <button class="btn btn-primary btn-block" id="dq-submit-btn">提交回答并封存盲盒</button>
+        </div>
+        <div class="card-box">
+          <div class="card-label" id="dq-reveal-status">盲盒状态</div>
+          <div class="answer-grid">
+            <div class="answer-card">
+              <div class="card-label">🏙️ 杭州的回答</div>
+              <div id="dq-hz-ans">尚未回答</div>
+            </div>
+            <div class="answer-card">
+              <div class="card-label">🌴 新加坡的回答</div>
+              <div id="dq-sg-ans">尚未回答</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="pane-daily-note" style="display:none;">
+        <div class="card-box">
+          <div class="card-label" id="note-modal-title">贴一张冰箱便利贴</div>
+          <textarea class="dc-textarea" id="note-input" maxlength="80" placeholder="写一句想对 TA 说的话..."></textarea>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn btn-soft" data-close="daily-modal">取消</button>
+            <button class="btn btn-primary" id="note-confirm">贴上去</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
+  <!-- 2. iPhone Native Clock Alarm + Partner Wake-Up Modal -->
+  <div class="dc-modal" id="alarm-modal">
+    <div class="dc-sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">⏰ iPhone 闹钟直连 & 互设叫早</div>
+        <button class="sheet-close" data-close="alarm-modal">&times;</button>
+      </div>
+
+      <div class="incoming-alarm" id="incoming-alarm-box" style="display:none;">
+        <div class="card-label" id="incoming-alarm-title">来自 TA 的叫早闹钟</div>
+        <div style="font-size:20px;font-weight:700;margin:4px 0 8px;" id="incoming-alarm-detail">08:00 · 早安起床</div>
+        <button class="btn btn-gold btn-block" id="incoming-alarm-apply">一键写入我的 iPhone 系统时钟 ⏰</button>
+      </div>
+
+      <div class="card-box">
+        <div class="card-label">选择闹钟时间与备注</div>
+        <div class="row" style="margin-bottom:8px;">
+          <input class="dc-input" type="time" id="alarm-time" value="07:30">
+          <input class="dc-input" type="text" id="alarm-label" maxlength="24" value="早安叫早" placeholder="闹钟备注">
+        </div>
+        <div class="chips">
+          <button class="chip" data-alarm="07:30|早安起床">07:30 早安</button>
+          <button class="chip" data-alarm="08:30|上班加油">08:30 上班</button>
+          <button class="chip" data-alarm="13:14|13:14想你啦">13:14 心动</button>
+          <button class="chip" data-alarm="23:30|早点睡觉晚安">23:30 晚安</button>
+        </div>
+        <button class="btn btn-primary btn-block" id="btn-alarm-self">写入我的 iPhone 原生时钟</button>
+        <button class="btn btn-teal btn-block" id="btn-alarm-partner">发给 TA 叫 TA 起床（同步+推送）</button>
+        <button class="btn btn-soft btn-block" id="btn-alarm-ics">备选：导出日历提醒（.ics 零配置）</button>
+      </div>
+
+      <div class="card-box">
+        <details>
+          <summary>首次使用必看：10 秒建好 iPhone 快捷指令（仅需 1 次）</summary>
+          <div class="hint-small">
+            1. 打开 iPhone 自带「快捷指令」App → 点右上角 <b>+</b> 新建。<br>
+            2. 顶部改名为 <b>DualCityAlarm</b>（区分大小写）。<br>
+            3. 点「添加操作」→ 搜索并选择 <b>创建闹钟</b>。<br>
+            4. 点「时间」栏 → 选 <b>快捷指令输入</b> → 点「完成」即可！<br>
+            以后在双城小窝里点「写入 iPhone 原生时钟」，就会直接写入苹果「时钟」App。
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 13:14 Moment, Anniversary Countdowns & Cloudflare Sync/Push Hub -->
+  <div class="dc-modal" id="love1314-modal">
+    <div class="dc-sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">💕 13:14 心动时刻 · 倒计时 · 云端联机</div>
+        <button class="sheet-close" data-close="love1314-modal">&times;</button>
+      </div>
+
+      <div class="card-box">
+        <div class="card-label">每天 13:14 专属心动提醒（杭州/新加坡 UTC+8 同步）</div>
+        <div class="hint-small" id="next-1314-countdown" style="color:#fff2e2;font-weight:600;margin-top:0;"></div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn btn-gold" id="btn-preview-1314">预览 13:14 动画 ✨</button>
+          <button class="btn btn-soft" id="btn-test-push">测锁屏推送 🔔</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="card-label">恋爱天数 & 下次见面倒计时（双机同步）</div>
+        <div class="row" style="margin-bottom:8px;">
+          <div>
+            <div class="hint-small" style="margin:0 0 4px;">在一起的日期</div>
+            <input class="dc-input" type="date" id="ann-start-date">
+          </div>
+          <div>
+            <div class="hint-small" style="margin:0 0 4px;">下次见面日期</div>
+            <input class="dc-input" type="date" id="ann-meet-date">
+          </div>
+        </div>
+        <input class="dc-input" type="text" id="ann-custom-msg" maxlength="60" placeholder="自定义 13:14 专属情话（留空每天自动轮换）">
+        <button class="btn btn-primary btn-block" id="btn-save-ann">保存纪念日设置</button>
+      </div>
+
+      <div class="card-box">
+        <div class="card-label">免费 Cloudflare 双机联机 & 13:14 锁屏系统推送</div>
+        <input class="dc-input" type="url" id="sync-worker-url" placeholder="粘贴你的 Worker 网址 https://dualcity-sync.xxx.workers.dev" style="margin-bottom:8px;">
+        <div class="row" style="margin-bottom:8px;">
+          <input class="dc-input" type="text" id="sync-room-code" maxlength="36" placeholder="双人私密房间口令（如 hz-sg-1314）">
+          <button class="btn btn-teal" id="btn-save-sync" style="flex:0 0 96px;">连接</button>
+        </div>
+        <button class="btn btn-primary btn-block" id="btn-enable-push">开启 iOS 锁屏 13:14 系统推送</button>
+        <div class="hint-small" id="sync-status-hint">当前为单机模式（连接免费 Worker 后解锁两台 iPhone 实时同步与关机锁屏 13:14 推送）。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 13:14 Golden Heartbeat Celebration Card -->
+  <div id="celebration-1314">
+    <div class="c1314-card">
+      <div class="c1314-time">13:14</div>
+      <div class="c1314-sub" id="c1314-meta">杭州 ↔ 新加坡 · 3,580 km 同一秒想你</div>
+      <div class="c1314-quote" id="c1314-quote">13:14 一生一世，隔着山海也在同一秒想你 💕</div>
+      <div class="row">
+        <button class="btn btn-primary" id="c1314-plane-btn">扔 13:14 纸飞机 ✈️</button>
+        <button class="btn btn-teal" id="c1314-daily-btn">答今日一问 💌</button>
+      </div>
+      <button class="btn btn-soft btn-block" id="c1314-close-btn">收下这份心动 ✨</button>
+    </div>
+  </div>
+
   <script>
+    const DAILY_QUESTIONS = [
+      "如果此刻能瞬间传送到对方身边 1 小时，你最想一起做什么？",
+      "今天有没有哪一个瞬间，让你突然很想念对方？",
+      "下次见面，第一顿饭你想和 TA 一起吃什么？",
+      "用一个词形容你眼里的 TA，为什么是这个词？",
+      "你最喜欢 TA 身上哪一个小习惯或小动作？",
+      "如果周末两人关掉手机宅在家里一整天，你会怎么安排？",
+      "回忆一下，让你心动到心跳加速的一个瞬间是什么？",
+      "给明天的自己和 TA 许一个小愿望吧~",
+      "杭州和新加坡之间如果有一扇任意门，你最想把门安在哪个角落？",
+      "今天天气怎么样？心情打几分（1-10分）？",
+      "有没有一首歌，每次听到都会立刻想起 TA？",
+      "如果一起去旅行不限预算，你第一个想去的地方是哪里？",
+      "你觉得两人在一起后，自己最大的变化是什么？",
+      "如果可以给 TA 颁一个搞笑奖项，你想颁什么奖？",
+      "睡前最后一件想对 TA 说的话是什么？",
+      "你最期待下次见面时，一起去打卡的哪件小事？",
+      "如果现在一起看一场电影，你会选哪一部？",
+      "TA 做过哪件看似很小、但让你记了很久的暖心事？",
+      "如果能养一只属于你们的小宠物，想养什么、叫什么名字？",
+      "今天吃到最好吃的东西是什么？想不想带 TA 一起吃？",
+      "你最喜欢 TA 穿什么风格的衣服或什么表情？",
+      "如果给你们未来的小家选一个必备角落，你最想要什么？",
+      "最近有没有一件小成就或者开心事想跟 TA 炫耀？",
+      "异地的时候，什么方式最能让你觉得 TA 就在身边？",
+      "用三句话夸夸今天的 TA 吧！",
+      "如果明天放假一天，最想和 TA 早上睡到几点再干嘛？",
+      "你手机里最舍不得删掉的一张关于 TA 的照片是什么画面？",
+      "如果两人一起学一项新技能，你想学什么？",
+      "对未来一年里的我们，你最期待实现哪一件事？",
+      "此时此刻，想给屏幕那头的 TA 一个拥抱还是一个脑瓜崩？",
+    ];
+
+    const ROMANTIC_1314_QUOTES = [
+      "13:14 一生一世，隔着 3,580 km 也在同一秒想你 💕",
+      "叮咚！杭州 ↔ 新加坡 13:14 心动同步时间到 ✨",
+      "无论西湖微风还是滨海湾晚霞，13:14 这一刻只属于我们 ✈️",
+      "今天也是认真喜欢你的一天，快点开小窝看看 TA 在干嘛~",
+      "13:14 准点报到！给对面的 TA 扔一架纸飞机吧 💌",
+      "同在 UTC+8 的这一分钟，全世界只有我们的小窝在发光 🌟",
+    ];
+
+    let swReg = null;
     if ("serviceWorker" in navigator && window.isSecureContext) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("ServiceWorker.js").catch(() => {});
+        navigator.serviceWorker.register("ServiceWorker.js").then((reg) => {
+          swReg = reg;
+        }).catch(() => {});
+      });
+      navigator.serviceWorker.addEventListener("message", (ev) => {
+        if (ev.data && ev.data.type === "DUALCITY_NOTIFICATION_CLICK") {
+          handleDeepLink(ev.data.url);
+        }
       });
     }
 
-    // Native Chinese sticky-note helper callable from Unity WebGL
-    (function setupNoteOverlay() {
-      const modal = document.getElementById("note-modal");
-      const input = document.getElementById("note-input");
-      const toast = document.getElementById("note-toast");
-      let callbackObj = "";
-      let callbackMethod = "";
-      let toastTimer = null;
+    function getUtc8Parts(now = new Date()) {
+      const u = new Date(now.getTime() + 8 * 3600 * 1000);
+      const y = u.getUTCFullYear();
+      const m = String(u.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(u.getUTCDate()).padStart(2, "0");
+      const hh = u.getUTCHours();
+      const mm = u.getUTCMinutes();
+      const ss = u.getUTCSeconds();
+      const dayNum = Math.floor(Date.UTC(y, u.getUTCMonth(), u.getUTCDate()) / 86400000);
+      return { dateStr: `${y}-${m}-${d}`, hh, mm, ss, dayNum };
+    }
 
-      window.DualCityShowToast = function (text) {
-        if (!text) return;
-        toast.textContent = text;
-        toast.style.display = "block";
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { toast.style.display = "none"; }, 4500);
-      };
+    function daysBetween(a, b) {
+      if (!a || !b) return null;
+      const pa = a.split("-").map(Number), pb = b.split("-").map(Number);
+      if (pa.length !== 3 || pb.length !== 3) return null;
+      const ta = Date.UTC(pa[0], pa[1] - 1, pa[2]), tb = Date.UTC(pb[0], pb[1] - 1, pb[2]);
+      return (Number.isNaN(ta) || Number.isNaN(tb)) ? null : Math.round((tb - ta) / 86400000);
+    }
 
-      const modalTitle = document.querySelector(".note-sheet-title");
-      window.DualCityOpenNoteInput = function (gameObjectName, methodName, initialText, titleText) {
-        callbackObj = gameObjectName;
-        callbackMethod = methodName;
-        if (modalTitle && titleText) modalTitle.textContent = titleText;
-        input.value = initialText || "";
-        modal.classList.add("open");
-        setTimeout(() => input.focus(), 60);
-      };
+    // ===== App State & Cloud Sync Store =====
+    const store = {
+      role: localStorage.getItem("dc_role") || "hz",
+      workerUrl: (localStorage.getItem("dc_worker_url") || "").replace(/\/+$/, ""),
+      roomCode: localStorage.getItem("dc_room_code") || "hz-sg-1314",
+      anniversary: JSON.parse(localStorage.getItem("dc_anniversary") || '{"startDate":"","nextMeetDate":"","custom1314Msg":""}'),
+      dailyQuestion: JSON.parse(localStorage.getItem("dc_daily_q") || "null"),
+      pendingAlarm: JSON.parse(localStorage.getItem("dc_alarm") || "null"),
+      online: false,
+      pushStatus: { hz: false, sg: false },
+      lastSeenPlaneId: Number(localStorage.getItem("dc_last_plane_id") || 0),
+      lastSeenPokeId: Number(localStorage.getItem("dc_last_poke_id") || 0),
+      lastSeenNoteTs: Number(localStorage.getItem("dc_last_note_ts") || 0),
+      noteCbObj: "DualCityManager",
+      noteCbMethod: "OnNoteSubmitted",
+    };
 
-      document.getElementById("note-cancel").addEventListener("click", () => {
-        modal.classList.remove("open");
-        input.blur();
-      });
-
-      document.getElementById("note-confirm").addEventListener("click", () => {
-        const text = input.value.trim();
-        modal.classList.remove("open");
-        input.blur();
-        if (text) {
-          localStorage.setItem("dualcity_last_note", text);
-          window.DualCityShowToast("便利贴: " + text);
-          if (window.unityInstance && callbackObj && callbackMethod) {
-            window.unityInstance.SendMessage(callbackObj, callbackMethod, text);
-          }
-        }
-      });
-
-      const saved = localStorage.getItem("dualcity_last_note");
-      if (saved) {
-        window.addEventListener("dualcity-ready", () => {
-          window.DualCityShowToast("上次留言: " + saved);
-        });
-      }
+    // Allow passing ?worker=...&room=... in URL for 1-click friend onboarding!
+    (function readUrlConfig() {
+      const p = new URLSearchParams(window.location.search);
+      const w = p.get("worker");
+      const r = p.get("room");
+      const role = (p.get("role") || "").toLowerCase();
+      if (w) { store.workerUrl = w.replace(/\/+$/, ""); localStorage.setItem("dc_worker_url", store.workerUrl); }
+      if (r) { store.roomCode = r.trim(); localStorage.setItem("dc_room_code", store.roomCode); }
+      if (role === "hz" || role === "hangzhou") { store.role = "hz"; localStorage.setItem("dc_role", "hz"); }
+      if (role === "sg" || role === "singapore") { store.role = "sg"; localStorage.setItem("dc_role", "sg"); }
     })();
 
+    function ensureLocalDailyQuestion() {
+      const t = getUtc8Parts();
+      const qIdx = Math.abs(t.dayNum) % DAILY_QUESTIONS.length;
+      if (!store.dailyQuestion || store.dailyQuestion.date !== t.dateStr) {
+        store.dailyQuestion = { date: t.dateStr, questionIndex: qIdx, hzAnswer: "", sgAnswer: "" };
+        localStorage.setItem("dc_daily_q", JSON.stringify(store.dailyQuestion));
+      }
+    }
+    ensureLocalDailyQuestion();
+
+    // ===== Toast & Modal Helpers =====
+    const toastEl = document.getElementById("note-toast");
+    let toastTimer = null;
+    window.DualCityShowToast = function (text) {
+      if (!text) return;
+      toastEl.textContent = text;
+      toastEl.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.style.display = "none"; }, 4200);
+    };
+
+    function openModal(id) {
+      document.querySelectorAll(".dc-modal").forEach((m) => m.classList.remove("open"));
+      const el = document.getElementById(id);
+      if (el) el.classList.add("open");
+    }
+    function closeAllModals() {
+      document.querySelectorAll(".dc-modal").forEach((m) => m.classList.remove("open"));
+    }
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-close");
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("open");
+      });
+    });
+    document.querySelectorAll(".dc-modal").forEach((m) => {
+      m.addEventListener("click", (e) => { if (e.target === m) m.classList.remove("open"); });
+    });
+
+    // ===== Floating Love Pill & 13:14 Countdown =====
+    function updateLovePillAndCountdowns() {
+      const t = getUtc8Parts();
+      const ann = store.anniversary || {};
+      const together = daysBetween(ann.startDate, t.dateStr);
+      const meetLeft = daysBetween(t.dateStr, ann.nextMeetDate);
+
+      const parts = [];
+      if (together !== null && together >= 0) parts.push(`在一起 ${together + 1} 天`);
+      if (meetLeft !== null && meetLeft >= 0) parts.push(meetLeft === 0 ? "今天见面!" : `距见面 ${meetLeft} 天`);
+      if (!parts.length) parts.push("杭州 ↔ 新加坡 3,580 km");
+
+      document.getElementById("love-pill-text").textContent = parts.join(" · ");
+      const dot = document.getElementById("sync-dot");
+      dot.classList.toggle("online", store.online);
+
+      // Next 13:14 countdown
+      const nowSec = t.hh * 3600 + t.mm * 60 + t.ss;
+      const targetSec = 13 * 3600 + 14 * 60;
+      let diff = targetSec - nowSec;
+      if (diff < 0) diff += 86400;
+      const dh = Math.floor(diff / 3600);
+      const dm = Math.floor((diff % 3600) / 60);
+      const isNow = t.hh === 13 && t.mm === 14;
+      document.getElementById("love-pill-badge").textContent = isNow ? "💕 13:14!" : "13:14";
+      const cdEl = document.getElementById("next-1314-countdown");
+      if (cdEl) {
+        cdEl.textContent = isNow
+          ? "💕 正是 13:14 心动时刻！"
+          : `距离下一次 13:14 心动提醒还有 ${dh} 小时 ${dm} 分钟`;
+      }
+
+      // Auto-trigger 13:14 celebration once per day when app is open at 13:14 UTC+8!
+      if (isNow) {
+        const key = "dc_1314_shown_" + t.dateStr;
+        if (!localStorage.getItem(key)) {
+          localStorage.setItem(key, "1");
+          trigger1314Moment(true);
+        }
+      }
+    }
+    setInterval(updateLovePillAndCountdowns, 1000);
+    document.getElementById("love-pill").addEventListener("click", () => window.DualCityOpenFeatureModal("love1314", store.role === "sg" ? 1 : 0));
+
+    // ===== 13:14 Celebration Card =====
+    function trigger1314Moment(notifyUnity) {
+      const t = getUtc8Parts();
+      const ann = store.anniversary || {};
+      const together = daysBetween(ann.startDate, t.dateStr);
+      const meetLeft = daysBetween(t.dateStr, ann.nextMeetDate);
+      const meta = [];
+      if (together !== null && together >= 0) meta.push(`在一起第 ${together + 1} 天`);
+      if (meetLeft !== null && meetLeft >= 0) meta.push(meetLeft === 0 ? "今天见面啦!" : `距见面 ${meetLeft} 天`);
+      meta.push("杭州 ↔ 新加坡 3,580 km");
+      document.getElementById("c1314-meta").textContent = meta.join(" · ");
+      const quote = (ann.custom1314Msg && ann.custom1314Msg.trim())
+        ? ann.custom1314Msg.trim()
+        : ROMANTIC_1314_QUOTES[Math.abs(t.dayNum) % ROMANTIC_1314_QUOTES.length];
+      document.getElementById("c1314-quote").textContent = quote;
+      document.getElementById("celebration-1314").classList.add("open");
+
+      if (notifyUnity && window.unityInstance) {
+        window.unityInstance.SendMessage("DualCityManager", "Trigger1314CelebrationFromWeb", "");
+      }
+    }
+    window.DualCityShow1314Card = function (subtitle) {
+      trigger1314Moment(false);
+      if (subtitle) document.getElementById("c1314-meta").textContent = subtitle;
+    };
+    document.getElementById("c1314-close-btn").addEventListener("click", () => {
+      document.getElementById("celebration-1314").classList.remove("open");
+    });
+    document.getElementById("c1314-plane-btn").addEventListener("click", () => {
+      document.getElementById("celebration-1314").classList.remove("open");
+      if (window.unityInstance) window.unityInstance.SendMessage("DualCityManager", "LaunchPaperPlane", "");
+    });
+    document.getElementById("c1314-daily-btn").addEventListener("click", () => {
+      document.getElementById("celebration-1314").classList.remove("open");
+      window.DualCityOpenFeatureModal("daily", store.role === "sg" ? 1 : 0);
+    });
+    document.getElementById("btn-preview-1314").addEventListener("click", () => {
+      closeAllModals();
+      trigger1314Moment(true);
+    });
+
+    // ===== Daily Question (Blind Reveal) + Sticky Note UI =====
+    function renderDailyQuestionUI() {
+      ensureLocalDailyQuestion();
+      const dq = store.dailyQuestion;
+      const qText = DAILY_QUESTIONS[dq.questionIndex % DAILY_QUESTIONS.length];
+      document.getElementById("dq-date-label").textContent = `今日一问 · ${dq.date}`;
+      document.getElementById("dq-question-text").textContent = qText;
+
+      const isHz = store.role === "hz";
+      const myAns = isHz ? dq.hzAnswer : dq.sgAnswer;
+      const taAns = isHz ? dq.sgAnswer : dq.hzAnswer;
+      const bothDone = Boolean(dq.hzAnswer && dq.sgAnswer);
+
+      document.getElementById("dq-my-label").textContent = isHz
+        ? "杭州的回答（两人都答完同时揭晓）"
+        : "新加坡的回答（两人都答完同时揭晓）";
+      document.getElementById("dq-answer-input").value = myAns || "";
+
+      const statusEl = document.getElementById("dq-reveal-status");
+      if (bothDone) statusEl.textContent = "🔓 双人答案已解锁！快看看 TA 写了什么~";
+      else if (myAns && !taAns) statusEl.textContent = "🔒 你已提交！等待 TA 回答后自动解锁彼此答案 ✨";
+      else if (!myAns && taAns) statusEl.textContent = "💌 TA 已经回答好啦，等你写完立刻解锁！";
+      else statusEl.textContent = "🎁 盲盒未开启：抢先写下你的回答吧~";
+
+      const hzEl = document.getElementById("dq-hz-ans");
+      const sgEl = document.getElementById("dq-sg-ans");
+
+      hzEl.classList.remove("answer-locked");
+      sgEl.classList.remove("answer-locked");
+
+      if (bothDone) {
+        hzEl.textContent = dq.hzAnswer;
+        sgEl.textContent = dq.sgAnswer;
+      } else {
+        hzEl.textContent = dq.hzAnswer ? (isHz ? dq.hzAnswer : "已封存，等你回答后解锁") : "尚未回答";
+        sgEl.textContent = dq.sgAnswer ? (!isHz ? dq.sgAnswer : "已封存，等你回答后解锁") : "尚未回答";
+        if (!isHz && dq.hzAnswer) hzEl.classList.add("answer-locked");
+        if (isHz && dq.sgAnswer) sgEl.classList.add("answer-locked");
+      }
+    }
+
+    document.getElementById("tab-daily-q").addEventListener("click", () => {
+      document.getElementById("tab-daily-q").classList.add("active");
+      document.getElementById("tab-daily-note").classList.remove("active");
+      document.getElementById("pane-daily-q").style.display = "block";
+      document.getElementById("pane-daily-note").style.display = "none";
+      renderDailyQuestionUI();
+    });
+    document.getElementById("tab-daily-note").addEventListener("click", () => {
+      document.getElementById("tab-daily-note").classList.add("active");
+      document.getElementById("tab-daily-q").classList.remove("active");
+      document.getElementById("pane-daily-q").style.display = "none";
+      document.getElementById("pane-daily-note").style.display = "block";
+    });
+
+    document.getElementById("dq-submit-btn").addEventListener("click", async () => {
+      const val = document.getElementById("dq-answer-input").value.trim();
+      if (!val) { window.DualCityShowToast("先写一句话再封存盲盒呀~"); return; }
+      ensureLocalDailyQuestion();
+      if (store.role === "hz") store.dailyQuestion.hzAnswer = val;
+      else store.dailyQuestion.sgAnswer = val;
+      localStorage.setItem("dc_daily_q", JSON.stringify(store.dailyQuestion));
+      renderDailyQuestionUI();
+      await pushPatchToWorker({ dailyAnswer: val });
+      const both = Boolean(store.dailyQuestion.hzAnswer && store.dailyQuestion.sgAnswer);
+      window.DualCityShowToast(both ? "🔓 双人今日一问已解锁！" : "💌 回答已封存，等 TA 解锁~");
+      if (both && window.unityInstance) {
+        window.unityInstance.SendMessage("DualCityManager", "TriggerJoyCelebrationFromWeb", "");
+      }
+    });
+
+    window.DualCityOpenNoteInput = function (gameObjectName, methodName, initialText, titleText) {
+      store.noteCbObj = gameObjectName || "DualCityManager";
+      store.noteCbMethod = methodName || "OnNoteSubmitted";
+      document.getElementById("note-modal-title").textContent = titleText || "贴一张冰箱便利贴";
+      document.getElementById("note-input").value = initialText || "";
+      openModal("daily-modal");
+      document.getElementById("tab-daily-note").click();
+      setTimeout(() => document.getElementById("note-input").focus(), 60);
+    };
+
+    document.getElementById("note-confirm").addEventListener("click", async () => {
+      const text = document.getElementById("note-input").value.trim();
+      closeAllModals();
+      if (!text) return;
+      localStorage.setItem("dualcity_last_note", text);
+      window.DualCityShowToast("便利贴: " + text);
+      if (window.unityInstance) {
+        window.unityInstance.SendMessage(store.noteCbObj, store.noteCbMethod, text);
+      }
+      await pushPatchToWorker({ note: text });
+    });
+
+    // ===== iPhone Native Clock Alarm via Apple Shortcuts URL Scheme + .ics Fallback =====
+    function launchIosShortcutAlarm(timeStr) {
+      const cleanTime = (timeStr || "07:30").trim();
+      const url = `shortcuts://run-shortcut?name=${encodeURIComponent("DualCityAlarm")}&input=text&text=${encodeURIComponent(cleanTime)}`;
+      window.DualCityShowToast(`正在唤起快捷指令写入 ${cleanTime} iPhone 闹钟...`);
+      window.location.href = url;
+    }
+
+    function downloadIcsReminder(timeStr, label) {
+      const [hh, mm] = (timeStr || "07:30").split(":").map((n) => parseInt(n, 10) || 0);
+      const now = new Date();
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+      if (target <= now) target.setDate(target.getDate() + 1);
+      const pad = (n) => String(n).padStart(2, "0");
+      const dt = `${target.getFullYear()}${pad(target.getMonth() + 1)}${pad(target.getDate())}T${pad(target.getHours())}${pad(target.getMinutes())}00`;
+      const ics = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//DualCityHome//CN",
+        "BEGIN:VEVENT", `UID:dualcity-${Date.now()}@local`, `DTSTART:${dt}`, `DTEND:${dt}`,
+        `SUMMARY:⏰ ${label || "双城小窝提醒"}`,
+        "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", `DESCRIPTION:${label || "双城小窝提醒"}`, "END:VALARM",
+        "END:VEVENT", "END:VCALENDAR"
+      ].join("\r\n");
+      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `DualCityAlarm_${hh}${pad(mm)}.ics`;
+      a.click();
+      window.DualCityShowToast("已导出日历提醒 (.ics)，点「添加到日历」即可~");
+    }
+
+    function renderAlarmUI() {
+      const box = document.getElementById("incoming-alarm-box");
+      const pa = store.pendingAlarm;
+      if (pa && !pa.accepted && pa.to === store.role) {
+        const fromName = pa.from === "hz" ? "杭州" : "新加坡";
+        document.getElementById("incoming-alarm-title").textContent = `💌 来自${fromName}的叫早闹钟`;
+        document.getElementById("incoming-alarm-detail").textContent = `${pa.time} · ${pa.label || "早安起床"}`;
+        box.style.display = "block";
+      } else {
+        box.style.display = "none";
+      }
+    }
+
+    document.querySelectorAll("[data-alarm]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const [t, l] = chip.getAttribute("data-alarm").split("|");
+        document.getElementById("alarm-time").value = t;
+        document.getElementById("alarm-label").value = l;
+      });
+    });
+
+    document.getElementById("btn-alarm-self").addEventListener("click", () => {
+      const t = document.getElementById("alarm-time").value || "07:30";
+      launchIosShortcutAlarm(t);
+    });
+
+    document.getElementById("btn-alarm-partner").addEventListener("click", async () => {
+      const t = document.getElementById("alarm-time").value || "07:30";
+      const l = document.getElementById("alarm-label").value.trim() || "早安叫早";
+      const to = store.role === "hz" ? "sg" : "hz";
+      const toName = to === "sg" ? "新加坡" : "杭州";
+      const ok = await pushPatchToWorker({ alarm: { to, time: t, label: l } });
+      if (ok) {
+        window.DualCityShowToast(`⏰ 已向${toName}发送 ${t} 叫早闹钟并推送提醒！`);
+      } else {
+        store.pendingAlarm = { id: Date.now(), from: store.role, to, time: t, label: l, accepted: false };
+        localStorage.setItem("dc_alarm", JSON.stringify(store.pendingAlarm));
+        window.DualCityShowToast(`已本地记录给${toName}的 ${t} 闹钟（连接 Worker 后即可真机推送）`);
+      }
+      closeAllModals();
+    });
+
+    document.getElementById("incoming-alarm-apply").addEventListener("click", async () => {
+      if (!store.pendingAlarm) return;
+      const t = store.pendingAlarm.time;
+      store.pendingAlarm.accepted = true;
+      localStorage.setItem("dc_alarm", JSON.stringify(store.pendingAlarm));
+      renderAlarmUI();
+      pushPatchToWorker({ alarmAccept: true });
+      launchIosShortcutAlarm(t);
+    });
+
+    document.getElementById("btn-alarm-ics").addEventListener("click", () => {
+      const t = document.getElementById("alarm-time").value || "07:30";
+      const l = document.getElementById("alarm-label").value.trim() || "双城提醒";
+      downloadIcsReminder(t, l);
+    });
+
+    // ===== Anniversary, Cloud Sync & iOS Web Push =====
+    function renderLove1314UI() {
+      document.getElementById("ann-start-date").value = store.anniversary.startDate || "";
+      document.getElementById("ann-meet-date").value = store.anniversary.nextMeetDate || "";
+      document.getElementById("ann-custom-msg").value = store.anniversary.custom1314Msg || "";
+      document.getElementById("sync-worker-url").value = store.workerUrl || "";
+      document.getElementById("sync-room-code").value = store.roomCode || "hz-sg-1314";
+      updateSyncStatusHint();
+    }
+
+    function updateSyncStatusHint() {
+      const el = document.getElementById("sync-status-hint");
+      if (!store.workerUrl) {
+        el.textContent = "当前为单机模式。按 CloudflareWorker/DEPLOY_GUIDE.md 免费部署 5 分钟后粘贴网址，即可开启两台手机实时同步 + 每天 13:14 锁屏推送。";
+        return;
+      }
+      const pHz = store.pushStatus.hz ? "✅杭州已订阅" : "⏳杭州未订阅";
+      const pSg = store.pushStatus.sg ? "✅新加坡已订阅" : "⏳新加坡未订阅";
+      el.textContent = store.online
+        ? `🟢 已联机房间 [${store.roomCode}] · 13:14 推送状态：${pHz} / ${pSg}`
+        : `🟡 正在尝试连接 ${store.workerUrl} ...`;
+    }
+
+    document.getElementById("btn-save-ann").addEventListener("click", async () => {
+      store.anniversary = {
+        startDate: document.getElementById("ann-start-date").value || "",
+        nextMeetDate: document.getElementById("ann-meet-date").value || "",
+        custom1314Msg: document.getElementById("ann-custom-msg").value.trim(),
+      };
+      localStorage.setItem("dc_anniversary", JSON.stringify(store.anniversary));
+      updateLovePillAndCountdowns();
+      await pushPatchToWorker({ anniversary: store.anniversary });
+      window.DualCityShowToast("💕 纪念日与 13:14 专属设置已保存！");
+    });
+
+    document.getElementById("btn-save-sync").addEventListener("click", async () => {
+      store.workerUrl = document.getElementById("sync-worker-url").value.trim().replace(/\/+$/, "");
+      store.roomCode = document.getElementById("sync-room-code").value.trim() || "hz-sg-1314";
+      localStorage.setItem("dc_worker_url", store.workerUrl);
+      localStorage.setItem("dc_room_code", store.roomCode);
+      const ok = await pollWorkerState(true);
+      window.DualCityShowToast(ok ? "🟢 双机云端联机成功！" : "连接失败，请检查 Worker 网址");
+    });
+
+    function urlBase64ToUint8Array(base64String) {
+      const pad = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const b64 = (base64String + pad).replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(b64);
+      const arr = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+      return arr;
+    }
+
+    document.getElementById("btn-enable-push").addEventListener("click", async () => {
+      if (!store.workerUrl) {
+        window.DualCityShowToast("请先在上方填写你的免费 Cloudflare Worker 网址并点「连接」");
+        return;
+      }
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      if (!("Notification" in window) || !("PushManager" in window)) {
+        window.DualCityShowToast(isStandalone ? "当前浏览器暂不支持 Web Push" : "iPhone 需先点 Safari 底部「分享 → 添加到主屏幕」，再从桌面图标打开才能开启锁屏推送！");
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") {
+          window.DualCityShowToast("未获得通知权限，请在 iPhone 设置 → 通知里允许 DualCityHome");
+          return;
+        }
+        const reg = swReg || (await navigator.serviceWorker.ready);
+        const keyRes = await fetch(`${store.workerUrl}/api/vapid-public-key`);
+        const keyJson = await keyRes.json();
+        if (!keyJson.publicKey) {
+          window.DualCityShowToast("Worker 尚未配置 VAPID_PUBLIC_KEY，请先看部署指南第 2 步");
+          return;
+        }
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(keyJson.publicKey),
+          });
+        }
+        const subRes = await fetch(`${store.workerUrl}/api/push/subscribe?room=${encodeURIComponent(store.roomCode)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role: store.role, subscription: sub.toJSON() }),
+        });
+        const subData = await subRes.json();
+        if (subData.ok) {
+          store.pushStatus = subData.pushStatus || store.pushStatus;
+          updateSyncStatusHint();
+          window.DualCityShowToast("🔔 每天 13:14 锁屏系统推送已开启！");
+        }
+      } catch (e) {
+        window.DualCityShowToast("开启推送失败: " + (e.message || e));
+      }
+    });
+
+    document.getElementById("btn-test-push").addEventListener("click", async () => {
+      if (!store.workerUrl) {
+        window.DualCityShowToast("请先连接 Cloudflare Worker 并开启推送权限");
+        return;
+      }
+      try {
+        const res = await fetch(`${store.workerUrl}/api/push/test1314?room=${encodeURIComponent(store.roomCode)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role: store.role }),
+        });
+        const data = await res.json();
+        const r = data.results && data.results[store.role];
+        if (r && r.ok) window.DualCityShowToast("🔔 测试推送已发出！留意顶部/锁屏通知");
+        else window.DualCityShowToast("推送未发出，请先点下方「开启 iOS 锁屏 13:14 系统推送」");
+      } catch (e) {
+        window.DualCityShowToast("测试推送请求失败");
+      }
+    });
+
+    // ===== Cloudflare Worker Sync Engine (3s lightweight poll when visible) =====
+    async function pushPatchToWorker(patch) {
+      if (!store.workerUrl) return false;
+      try {
+        const res = await fetch(`${store.workerUrl}/api/sync?room=${encodeURIComponent(store.roomCode)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.assign({ role: store.role }, patch)),
+        });
+        if (!res.ok) return false;
+        const data = await res.json();
+        store.online = true;
+        applyServerSnapshot(data, true);
+        return true;
+      } catch (_) {
+        store.online = false;
+        return false;
+      }
+    }
+
+    async function pollWorkerState(isInitial) {
+      if (!store.workerUrl) return false;
+      try {
+        const res = await fetch(`${store.workerUrl}/api/state?room=${encodeURIComponent(store.roomCode)}`);
+        if (!res.ok) return false;
+        const data = await res.json();
+        store.online = true;
+        applyServerSnapshot(data, Boolean(isInitial));
+        return true;
+      } catch (_) {
+        store.online = false;
+        updateSyncStatusHint();
+        return false;
+      }
+    }
+
+    function applyServerSnapshot(data, suppressEventAnimations) {
+      if (!data) return;
+      if (data.pushStatus) store.pushStatus = data.pushStatus;
+      if (data.anniversary && (data.anniversary.startDate || data.anniversary.nextMeetDate || data.anniversary.custom1314Msg)) {
+        store.anniversary = data.anniversary;
+        localStorage.setItem("dc_anniversary", JSON.stringify(store.anniversary));
+      }
+      if (data.dailyQuestion) {
+        store.dailyQuestion = data.dailyQuestion;
+        localStorage.setItem("dc_daily_q", JSON.stringify(store.dailyQuestion));
+        if (document.getElementById("daily-modal").classList.contains("open")) renderDailyQuestionUI();
+      }
+      if (data.pendingAlarm) {
+        const prevId = store.pendingAlarm ? store.pendingAlarm.id : 0;
+        store.pendingAlarm = data.pendingAlarm;
+        localStorage.setItem("dc_alarm", JSON.stringify(store.pendingAlarm));
+        if (!suppressEventAnimations && data.pendingAlarm.id > prevId && !data.pendingAlarm.accepted && data.pendingAlarm.to === store.role) {
+          window.DualCityShowToast(`⏰ 收到 TA 的 ${data.pendingAlarm.time} 叫早闹钟，点底部 Alarm 一键写入时钟！`);
+        }
+        if (document.getElementById("alarm-modal").classList.contains("open")) renderAlarmUI();
+      }
+
+      // Trigger incoming partner plane / poke / note animations in Unity!
+      const partnerRole = store.role === "hz" ? "sg" : "hz";
+      let triggerPlaneFrom = "";
+      let triggerPokeFrom = "";
+
+      if (data.lastPlane && data.lastPlane.id > store.lastSeenPlaneId) {
+        store.lastSeenPlaneId = data.lastPlane.id;
+        localStorage.setItem("dc_last_plane_id", String(store.lastSeenPlaneId));
+        if (!suppressEventAnimations && data.lastPlane.from === partnerRole) {
+          triggerPlaneFrom = partnerRole;
+        }
+      }
+      if (data.lastPoke && data.lastPoke.id > store.lastSeenPokeId) {
+        store.lastSeenPokeId = data.lastPoke.id;
+        localStorage.setItem("dc_last_poke_id", String(store.lastSeenPokeId));
+        if (!suppressEventAnimations && data.lastPoke.from === partnerRole) {
+          triggerPokeFrom = partnerRole;
+        }
+      }
+      if (data.note && data.note.ts > store.lastSeenNoteTs) {
+        store.lastSeenNoteTs = data.note.ts;
+        localStorage.setItem("dc_last_note_ts", String(store.lastSeenNoteTs));
+        if (!suppressEventAnimations && data.note.from === partnerRole && data.note.text) {
+          window.DualCityShowToast(`📝 收到 TA 的便利贴：${data.note.text}`);
+        }
+      }
+
+      if (window.unityInstance) {
+        const partnerData = data[partnerRole] || {};
+        const payload = {
+          partnerRole: partnerRole,
+          partnerScene: typeof partnerData.scene === "number" ? partnerData.scene : -1,
+          partnerState: typeof partnerData.state === "number" ? partnerData.state : -1,
+          partnerLampOn: typeof partnerData.lampOn === "boolean" ? (partnerData.lampOn ? 1 : 0) : -1,
+          triggerPlaneFrom: triggerPlaneFrom,
+          triggerPokeFrom: triggerPokeFrom,
+          noteText: (data.note && data.note.text) ? data.note.text : "",
+        };
+        window.unityInstance.SendMessage("DualCityManager", "ApplyRemoteSyncJson", JSON.stringify(payload));
+      }
+      updateLovePillAndCountdowns();
+      updateSyncStatusHint();
+    }
+
+    setInterval(() => {
+      if (document.visibilityState === "visible" && store.workerUrl) {
+        pollWorkerState(false);
+      }
+    }, 3000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && store.workerUrl) pollWorkerState(false);
+    });
+
+    // ===== Unity -> Web Bridge Entry Points =====
+    window.DualCityOpenFeatureModal = function (modalName, roleCode) {
+      if (roleCode === 0) { store.role = "hz"; localStorage.setItem("dc_role", "hz"); }
+      else if (roleCode === 1) { store.role = "sg"; localStorage.setItem("dc_role", "sg"); }
+
+      if (modalName === "daily") {
+        renderDailyQuestionUI();
+        openModal("daily-modal");
+        document.getElementById("tab-daily-q").click();
+      } else if (modalName === "alarm") {
+        renderAlarmUI();
+        openModal("alarm-modal");
+      } else if (modalName === "love1314") {
+        renderLove1314UI();
+        openModal("love1314-modal");
+      }
+    };
+
+    window.DualCityPublishSyncEvent = function (jsonStr) {
+      try {
+        const ev = JSON.parse(jsonStr);
+        if (ev.role === "hz" || ev.role === "sg") {
+          store.role = ev.role;
+          localStorage.setItem("dc_role", ev.role);
+        }
+        const patch = {};
+        if (typeof ev.scene === "number" && typeof ev.state === "number" && typeof ev.lampOn === "boolean") {
+          patch.myState = { scene: ev.scene, state: ev.state, lampOn: ev.lampOn };
+        }
+        if (ev.plane) patch.plane = true;
+        if (ev.poke) patch.poke = true;
+        if (Object.keys(patch).length > 0) pushPatchToWorker(patch);
+      } catch (e) {
+        console.warn("[DualCitySync] parse error:", e);
+      }
+    };
+
+    function handleDeepLink(rawUrl) {
+      try {
+        const u = new URL(rawUrl || window.location.href);
+        if (u.searchParams.get("trigger") === "1314") {
+          setTimeout(() => trigger1314Moment(true), 600);
+        } else if (u.searchParams.get("open") === "alarm") {
+          setTimeout(() => window.DualCityOpenFeatureModal("alarm", store.role === "sg" ? 1 : 0), 500);
+        } else if (u.searchParams.get("open") === "daily") {
+          setTimeout(() => window.DualCityOpenFeatureModal("daily", store.role === "sg" ? 1 : 0), 500);
+        }
+      } catch (_) {}
+    }
+
+    // ===== Unity WebGL Loader =====
     const canvas = document.querySelector("#unity-canvas");
     const loadingScreen = document.querySelector("#loading-screen");
     const barFill = document.querySelector("#bar-fill");
@@ -286,7 +1141,7 @@
       companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
       productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
       productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
-      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 3),
       showBanner: (msg, type) => {
         console.warn("[Unity Banner]", type, msg);
         if (type === "error") {
@@ -308,7 +1163,14 @@
         window.unityInstance = unityInstance;
         loadingScreen.classList.add("hidden");
         setTimeout(() => loadingScreen.remove(), 450);
-        window.dispatchEvent(new Event("dualcity-ready"));
+        document.getElementById("love-pill").classList.add("visible");
+        updateLovePillAndCountdowns();
+        if (store.workerUrl) pollWorkerState(true);
+        handleDeepLink(window.location.href);
+        const saved = localStorage.getItem("dualcity_last_note");
+        if (saved && !window.location.search.includes("trigger=1314")) {
+          window.DualCityShowToast("上次留言: " + saved);
+        }
       }).catch((err) => {
         loadingText.textContent = "加载失败: " + err;
       });

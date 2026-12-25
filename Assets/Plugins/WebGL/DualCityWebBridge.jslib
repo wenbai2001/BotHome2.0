@@ -31,5 +31,35 @@ mergeInto(LibraryManager.library, {
       if (role === "sg" || role === "singapore") return 2;
     } catch (e) {}
     return 0;
+  },
+  DualCity_OpenFeatureModal: function (modalNamePtr, roleCode) {
+    try {
+      var modalName = UTF8ToString(modalNamePtr);
+      if (typeof window.DualCityOpenFeatureModal === "function") {
+        window.DualCityOpenFeatureModal(modalName, roleCode);
+      }
+    } catch (e) {
+      console.warn("[DualCityBridge] OpenFeatureModal error:", e);
+    }
+  },
+  DualCity_PublishSyncEvent: function (jsonPtr) {
+    try {
+      var jsonStr = UTF8ToString(jsonPtr);
+      if (typeof window.DualCityPublishSyncEvent === "function") {
+        window.DualCityPublishSyncEvent(jsonStr);
+      }
+    } catch (e) {
+      console.warn("[DualCityBridge] PublishSyncEvent error:", e);
+    }
+  },
+  DualCity_TriggerWeb1314Banner: function (subtitlePtr) {
+    try {
+      var subtitle = UTF8ToString(subtitlePtr);
+      if (typeof window.DualCityShow1314Card === "function") {
+        window.DualCityShow1314Card(subtitle);
+      }
+    } catch (e) {
+      console.warn("[DualCityBridge] TriggerWeb1314Banner error:", e);
+    }
   }
 });

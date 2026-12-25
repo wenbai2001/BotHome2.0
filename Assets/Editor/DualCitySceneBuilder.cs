@@ -21,8 +21,9 @@ namespace DualCity.Editor
         private const string ScenePath = "Assets/Scenes/DualCityHome.unity";
         private const string PixelDir = "Assets/PixelArt";
         private const string ScenesArtDir = "Assets/PixelArt/Scenes";
+        private const string BlinksArtDir = "Assets/PixelArt/Blinks";
         private const float UiPPU = 16f;
-        private const float ScenePPU = 26f; // 360x270 -> 13.846 x 10.385 world units
+        private const float ScenePPU = 960f / (360f / 26f); // 960x720 -> exact 13.846 x 10.385 world units (zero layout shift!)
 
         [MenuItem("DualCity/1. Rebuild 2D Pixel Shell Scene & Settings")]
         public static void RebuildAll()
@@ -32,7 +33,7 @@ namespace DualCity.Editor
             BuildLoFiPixelScene();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[DualCity] High-craft Lo-Fi 2.5D Pixel-Art scene rebuilt (v0.8.0).");
+            Debug.Log("[DualCity] v1.0.0 Crisp HD + Micro-Animations + 13:14 + Alarm + DailyQ + Sync Scene rebuilt!");
         }
 
         [MenuItem("DualCity/2. Build iPhone WebGL")]
@@ -99,7 +100,7 @@ namespace DualCity.Editor
                     options = BuildOptions.None
                 };
 
-                Debug.Log($"[DualCity CI] Starting v0.8.0 Lo-Fi Pixel WebGL build -> {outputDir}");
+                Debug.Log($"[DualCity CI] Starting v1.0.0 Crisp HD DualCity WebGL build -> {outputDir}");
                 var report = BuildPipeline.BuildPlayer(options);
                 if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
                 {
@@ -131,8 +132,9 @@ namespace DualCity.Editor
             string exePath = Path.Combine(outputDir, "DualCityHome.exe");
 
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
-            PlayerSettings.defaultScreenWidth = 430;
-            PlayerSettings.defaultScreenHeight = 932;
+            PlayerSettings.defaultScreenWidth = 460;
+            PlayerSettings.defaultScreenHeight = 996;
+            PlayerSettings.resizableWindow = true;
 
             var options = new BuildPlayerOptions
             {
@@ -168,8 +170,9 @@ namespace DualCity.Editor
         {
             PlayerSettings.companyName = "DualCity";
             PlayerSettings.productName = "DualCityHome";
-            PlayerSettings.bundleVersion = "0.8.0";
+            PlayerSettings.bundleVersion = "1.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            PlayerSettings.resizableWindow = true;
 
             PlayerSettings.WebGL.template = "PROJECT:iPhonePWA";
             PlayerSettings.WebGL.nameFilesAsHashes = true;
@@ -201,19 +204,32 @@ namespace DualCity.Editor
                 var importer = AssetImporter.GetAtPath(relPath) as TextureImporter;
                 if (importer == null) continue;
 
-                bool isSceneArt = relPath.StartsWith(ScenesArtDir + "/") && !relPath.Contains("portrait_");
-                float targetPpu = isSceneArt ? ScenePPU : UiPPU;
+                bool isPortrait = relPath.Contains("portrait_");
+                bool isSceneArt = relPath.StartsWith(ScenesArtDir + "/") && !isPortrait;
+                bool isBlinkPatch = relPath.StartsWith(BlinksArtDir + "/");
+                bool isSoftFx = relPath.Contains("fx_glow_soft") || relPath.Contains("fx_steam") || relPath.Contains("fx_mote") || relPath.Contains("fx_cloud");
+
+                float targetPpu = (isSceneArt || isBlinkPatch) ? ScenePPU : UiPPU;
+                FilterMode targetFilter = (isSceneArt || isPortrait || isBlinkPatch || isSoftFx) ? FilterMode.Bilinear : FilterMode.Point;
+                // Keep tiny Blink patches & soft FX Uncompressed so skin color matches underlying face with zero compression seam!
+                TextureImporterCompression targetComp = (isSceneArt || isPortrait)
+                    ? TextureImporterCompression.CompressedHQ
+                    : TextureImporterCompression.Uncompressed;
+                int targetMaxSize = isSceneArt ? 1024 : (isPortrait ? 512 : 256);
 
                 bool changed = false;
                 if (importer.textureType != TextureImporterType.Sprite) { importer.textureType = TextureImporterType.Sprite; changed = true; }
                 if (importer.spriteImportMode != SpriteImportMode.Single) { importer.spriteImportMode = SpriteImportMode.Single; changed = true; }
                 if (Mathf.Abs(importer.spritePixelsPerUnit - targetPpu) > 0.01f) { importer.spritePixelsPerUnit = targetPpu; changed = true; }
-                if (importer.filterMode != FilterMode.Point) { importer.filterMode = FilterMode.Point; changed = true; }
-                if (importer.textureCompression != TextureImporterCompression.Uncompressed) { importer.textureCompression = TextureImporterCompression.Uncompressed; changed = true; }
+                if (importer.filterMode != targetFilter) { importer.filterMode = targetFilter; changed = true; }
+                if (importer.textureCompression != targetComp) { importer.textureCompression = targetComp; changed = true; }
+                if (importer.maxTextureSize < targetMaxSize) { importer.maxTextureSize = targetMaxSize; changed = true; }
+                if (importer.npotScale != TextureImporterNPOTScale.None) { importer.npotScale = TextureImporterNPOTScale.None; changed = true; }
                 if (importer.mipmapEnabled) { importer.mipmapEnabled = false; changed = true; }
+                if (importer.anisoLevel != 1) { importer.anisoLevel = 1; changed = true; }
                 if (importer.wrapMode != TextureWrapMode.Clamp) { importer.wrapMode = TextureWrapMode.Clamp; changed = true; }
 
-                if (isSceneArt)
+                if (isSceneArt || isBlinkPatch)
                 {
                     var settings = new TextureImporterSettings();
                     importer.ReadTextureSettings(settings);
@@ -252,32 +268,42 @@ namespace DualCity.Editor
 
         private static SceneIllustrationPreset MakePreset(
             string file,
+            string skyKey,
+            bool isOutdoor,
             float cu, float cv,
             float bu, float bv,
-            float gu, float gv,
-            Color glowCol,
-            float glowScale,
             Rect windowRect,
-            bool keepPhoneGlow = false,
-            float pu = 0.5f, float pv = 0.5f)
+            Vector2 blinkNorm,
+            Vector2 glowNorm,
+            float glowScale,
+            Color glowLit,
+            Color glowDark,
+            bool hasSteam = false,
+            Vector2 steamNorm = default)
         {
             return new SceneIllustrationPreset
             {
+                isOutdoor = isOutdoor,
+                skySprite = !string.IsNullOrEmpty(skyKey) ? LoadSpr($"Scenes/{skyKey}_sky.png") : null,
+                skyDarkSprite = !string.IsNullOrEmpty(skyKey) ? LoadSpr($"Scenes/{skyKey}_sky_dark.png") : null,
                 artSprite = LoadSpr($"Scenes/{file}.png"),
                 darkSprite = LoadSpr($"Scenes/{file}_dark.png"),
                 throwSprite = LoadSprOptional($"Scenes/{file}_throw.png"),
                 throwDarkSprite = LoadSprOptional($"Scenes/{file}_throw_dark.png"),
                 happySprite = LoadSprOptional($"Scenes/{file}_happy.png"),
                 happyDarkSprite = LoadSprOptional($"Scenes/{file}_happy_dark.png"),
-                windowMaskSprite = LoadSpr($"Scenes/{file}_winmask.png"),
+                blinkSprite = LoadSprOptional($"Blinks/blink_{file}.png"),
+                blinkDarkSprite = LoadSprOptional($"Blinks/blink_{file}_dark.png"),
+                blinkNormPos = blinkNorm,
                 charNormPos = new Vector2(cu, cv),
                 bubbleNormPos = new Vector2(bu, bv),
-                glowNormPos = new Vector2(gu, gv),
-                glowColor = glowCol,
+                windowNormRect = windowRect,
+                glowNormPos = glowNorm,
                 glowScale = glowScale,
-                keepPhoneGlowWhenDark = keepPhoneGlow,
-                phoneGlowNormPos = new Vector2(pu, pv),
-                windowNormRect = windowRect
+                glowColorLit = glowLit,
+                glowColorDark = glowDark,
+                hasSteam = hasSteam,
+                steamNormPos = steamNorm
             };
         }
 
@@ -300,7 +326,6 @@ namespace DualCity.Editor
 
             // Shared UI & FX Sprites
             Sprite whiteSq = LoadSpr("pixel_white.png");
-            Sprite glowSpr = LoadSpr("pixel_glow.png");
             Sprite planeSpr = LoadSpr("pixel_plane.png");
             Sprite heartSpr = LoadSpr("pixel_heart.png");
             Sprite bubbleSpr = LoadSpr("pixel_heart_bubble.png");
@@ -314,6 +339,11 @@ namespace DualCity.Editor
             Sprite fxWhoosh = LoadSprOptional("FX/fx_whoosh.png");
             Sprite fxSparkle = LoadSprOptional("FX/fx_sparkle_0.png");
             Sprite fxMusicNote = LoadSprOptional("FX/fx_music_note.png");
+            Sprite fxGlow = LoadSprOptional("FX/fx_glow_soft.png");
+            Sprite fxSteam = LoadSprOptional("FX/fx_steam.png");
+            Sprite fxMote = LoadSprOptional("FX/fx_mote.png");
+            Sprite fxCloud = LoadSprOptional("FX/fx_cloud.png");
+            Sprite fxGoldHeart = LoadSprOptional("FX/fx_heart_gold.png");
 
             Sprite portraitHz = LoadSpr("Scenes/portrait_hz.png");
             Sprite portraitSg = LoadSpr("Scenes/portrait_sg.png");
@@ -328,39 +358,28 @@ namespace DualCity.Editor
             };
             for (int i = 0; i < starPositions.Length; i++)
             {
-                var sObj = CreateSpriteObj(starsRoot, $"Star_{i}", starFrames[i % 2], starPositions[i], -20);
+                var sObj = CreateSpriteObj(starsRoot, $"Star_{i}", starFrames[i % 2], starPositions[i], 23);
                 var anim = sObj.AddComponent<PixelSpriteAnimator>();
                 anim.frames = starFrames;
                 anim.framesPerSecond = 1.6f + (i % 3) * 0.4f;
                 anim.randomizePhase = true;
             }
 
-            // ===== CARD 1: HANGZHOU LO-FI PIXEL SCENE (PERMANENTLY SEAMLESSLY JOINED TOP) =====
+            // ===== CARD 1: HANGZHOU TRUE DEPTH-OCCLUDED SCENE + MICRO-ANIMATIONS =====
             var hzRoot = new GameObject("HangzhouRoom").transform;
             hzRoot.localPosition = new Vector3(0f, DualCityPixelController.HzRoomY, 0f);
-            AddCardMask(hzRoot, whiteSq);
 
-            var hzArtCurObj = CreateSpriteObj(hzRoot, "HZ_ArtCurrent", LoadSpr("Scenes/hz_home_idle.png"), Vector3.zero, 0);
-            var hzArtFadeObj = CreateSpriteObj(hzRoot, "HZ_ArtFadeFrom", null, Vector3.zero, 2);
-            var hzFadeSr = hzArtFadeObj.GetComponent<SpriteRenderer>();
-            hzFadeSr.color = new Color(1f, 1f, 1f, 0f);
+            var hzSkyObj = CreateSpriteObj(hzRoot, "HZ_Sky", LoadSpr("Scenes/hz_home_sky.png"), Vector3.zero, DualCityPixelController.HzSkyOrder);
+            Transform hzClouds = CreateCloudGroup(hzRoot, "HZ_WindowClouds", fxCloud, DualCityPixelController.HzExteriorAmbientOrder);
+            GameObject hzRain = CreateRainGroup(hzRoot, "HZ_Rain", rainSpr, DualCityPixelController.HzRainIndoorOrder);
+            var hzRoomObj = CreateSpriteObj(hzRoot, "HZ_Room", LoadSpr("Scenes/hz_home_idle.png"), Vector3.zero, DualCityPixelController.HzRoomOrder);
+            var hzBlinkObj = CreateSpriteObj(hzRoot, "HZ_Blink", LoadSprOptional("Blinks/blink_hz_home_idle.png"), Vector3.zero, DualCityPixelController.HzBlinkOrder);
+            hzBlinkObj.SetActive(false);
+            var hzGlowObj = CreateSpriteObj(hzRoot, "HZ_AmbientGlow", fxGlow, Vector3.zero, DualCityPixelController.HzInteriorFxOrder);
+            hzGlowObj.SetActive(false);
+            Transform hzSteam = CreateSteamGroup(hzRoot, "HZ_SteamGroup", fxSteam, DualCityPixelController.HzInteriorFxOrder);
+            Transform hzMotes = CreateMotesGroup(hzRoot, "HZ_MotesGroup", fxMote, DualCityPixelController.HzInteriorFxOrder);
 
-            // Dedicated Window-Only Weather Mask (orders 4..8 -> strictly clips WindowWeatherTint(6) & Rain(7) to window panes!)
-            SpriteMask hzWinMask = AddWindowWeatherMask(hzRoot, "HZ_WindowWeatherMask", LoadSpr("Scenes/hz_home_idle_winmask.png"));
-            var hzWinTintObj = CreateSpriteObj(hzRoot, "HZ_WindowWeatherTint", whiteSq, Vector3.zero, 6, SpriteMaskInteraction.VisibleInsideMask);
-            var hzWinTintSr = hzWinTintObj.GetComponent<SpriteRenderer>();
-            hzWinTintSr.color = new Color(0f, 0f, 0f, 0f);
-            GameObject hzRain = CreateRainGroup(hzRoot, "HZ_Rain", rainSpr);
-
-            var hzNightObj = CreateSpriteObj(hzRoot, "HZ_NightDim", whiteSq, Vector3.zero, 14, SpriteMaskInteraction.VisibleInsideMask);
-            hzNightObj.transform.localScale = new Vector3(DualCityPixelController.CardWorldW, DualCityPixelController.CardWorldH, 1f);
-            var hzNightSr = hzNightObj.GetComponent<SpriteRenderer>();
-            hzNightSr.color = new Color(0.04f, 0.04f, 0.14f, 0f);
-
-            var hzGlowObj = CreateSpriteObj(hzRoot, "HZ_AmbientGlow", glowSpr, Vector3.zero, 16, SpriteMaskInteraction.VisibleInsideMask);
-            CreateAmbientMotes(hzRoot, "HZ_Motes", starFrames[0], new Color(1f, 0.88f, 0.65f, 0.45f));
-
-            // Interactive character hitbox & bouncing pixel heart bubble
             var hzAnchorObj = new GameObject("HZ_CharAnchor");
             hzAnchorObj.transform.SetParent(hzRoot, false);
             var hzCol = hzAnchorObj.AddComponent<BoxCollider2D>();
@@ -374,30 +393,20 @@ namespace DualCity.Editor
                 CreateSpriteObj(hzRoot, "HZ_CityTag", tagHz, DualCityPixelController.NormToCardLocal(new Vector2(0.14f, 0.07f)), 24);
             var hzBadgeObj = CreateSpriteObj(hzRoot, "HZ_RoleBadge", badgeMe, DualCityPixelController.NormToCardLocal(new Vector2(0.90f, 0.07f)), 24);
 
-            // ===== CARD 2: SINGAPORE LO-FI PIXEL SCENE (PERMANENTLY SEAMLESSLY JOINED BOTTOM) =====
+            // ===== CARD 2: SINGAPORE TRUE DEPTH-OCCLUDED SCENE + MICRO-ANIMATIONS =====
             var sgRoot = new GameObject("SingaporeRoom").transform;
             sgRoot.localPosition = new Vector3(0f, DualCityPixelController.SgRoomY, 0f);
-            AddCardMask(sgRoot, whiteSq);
 
-            var sgArtCurObj = CreateSpriteObj(sgRoot, "SG_ArtCurrent", LoadSpr("Scenes/sg_home_idle.png"), Vector3.zero, 0);
-            var sgArtFadeObj = CreateSpriteObj(sgRoot, "SG_ArtFadeFrom", null, Vector3.zero, 2);
-            var sgFadeSr = sgArtFadeObj.GetComponent<SpriteRenderer>();
-            sgFadeSr.color = new Color(1f, 1f, 1f, 0f);
-
-            // Dedicated Window-Only Weather Mask (orders 4..8 -> strictly clips WindowWeatherTint(6) & Rain(7) to window panes!)
-            SpriteMask sgWinMask = AddWindowWeatherMask(sgRoot, "SG_WindowWeatherMask", LoadSpr("Scenes/sg_home_idle_winmask.png"));
-            var sgWinTintObj = CreateSpriteObj(sgRoot, "SG_WindowWeatherTint", whiteSq, Vector3.zero, 6, SpriteMaskInteraction.VisibleInsideMask);
-            var sgWinTintSr = sgWinTintObj.GetComponent<SpriteRenderer>();
-            sgWinTintSr.color = new Color(0f, 0f, 0f, 0f);
-            GameObject sgRain = CreateRainGroup(sgRoot, "SG_Rain", rainSpr);
-
-            var sgNightObj = CreateSpriteObj(sgRoot, "SG_NightDim", whiteSq, Vector3.zero, 14, SpriteMaskInteraction.VisibleInsideMask);
-            sgNightObj.transform.localScale = new Vector3(DualCityPixelController.CardWorldW, DualCityPixelController.CardWorldH, 1f);
-            var sgNightSr = sgNightObj.GetComponent<SpriteRenderer>();
-            sgNightSr.color = new Color(0.04f, 0.04f, 0.14f, 0f);
-
-            var sgGlowObj = CreateSpriteObj(sgRoot, "SG_AmbientGlow", glowSpr, Vector3.zero, 16, SpriteMaskInteraction.VisibleInsideMask);
-            CreateAmbientMotes(sgRoot, "SG_Motes", starFrames[0], new Color(0.82f, 0.96f, 1f, 0.45f));
+            var sgSkyObj = CreateSpriteObj(sgRoot, "SG_Sky", LoadSpr("Scenes/sg_home_sky.png"), Vector3.zero, DualCityPixelController.SgSkyOrder);
+            Transform sgClouds = CreateCloudGroup(sgRoot, "SG_WindowClouds", fxCloud, DualCityPixelController.SgExteriorAmbientOrder);
+            GameObject sgRain = CreateRainGroup(sgRoot, "SG_Rain", rainSpr, DualCityPixelController.SgRainIndoorOrder);
+            var sgRoomObj = CreateSpriteObj(sgRoot, "SG_Room", LoadSpr("Scenes/sg_home_idle.png"), Vector3.zero, DualCityPixelController.SgRoomOrder);
+            var sgBlinkObj = CreateSpriteObj(sgRoot, "SG_Blink", LoadSprOptional("Blinks/blink_sg_home_idle.png"), Vector3.zero, DualCityPixelController.SgBlinkOrder);
+            sgBlinkObj.SetActive(false);
+            var sgGlowObj = CreateSpriteObj(sgRoot, "SG_AmbientGlow", fxGlow, Vector3.zero, DualCityPixelController.SgInteriorFxOrder);
+            sgGlowObj.SetActive(false);
+            Transform sgSteam = CreateSteamGroup(sgRoot, "SG_SteamGroup", fxSteam, DualCityPixelController.SgInteriorFxOrder);
+            Transform sgMotes = CreateMotesGroup(sgRoot, "SG_MotesGroup", fxMote, DualCityPixelController.SgInteriorFxOrder);
 
             var sgAnchorObj = new GameObject("SG_CharAnchor");
             sgAnchorObj.transform.SetParent(sgRoot, false);
@@ -412,15 +421,20 @@ namespace DualCity.Editor
                 CreateSpriteObj(sgRoot, "SG_CityTag", tagSg, DualCityPixelController.NormToCardLocal(new Vector2(0.15f, 0.07f)), 24);
             var sgBadgeObj = CreateSpriteObj(sgRoot, "SG_RoleBadge", badgeTa, DualCityPixelController.NormToCardLocal(new Vector2(0.90f, 0.07f)), 24);
 
-            // ===== DELICATE BEATING HEART RIGHT ON THE JOINED CENTER SEAM =====
-            var seamHeart = CreateSpriteObj(null, "SeamHeart", heartSpr, new Vector3(0f, -0.15f, 0f), 28);
+            // ===== SOLID OPAQUE OUTER MATTE FRAME (order 22) =====
+            CreateOuterMatteFrame(whiteSq, cam.backgroundColor);
+
+            // ===== CLICKABLE BEATING SEAM HEART (Tap = 13:14 Golden Heartbeat Celebration!) =====
+            var seamHeart = CreateSpriteObj(null, "SeamHeart", heartSpr, new Vector3(0f, -0.15f, 0f), 29);
             seamHeart.transform.localScale = Vector3.one * 0.85f;
+            var seamCol = seamHeart.AddComponent<CircleCollider2D>();
+            seamCol.radius = 0.85f;
 
             // ===== FLYING PIXEL PAPER PLANE =====
             var planeObj = CreateSpriteObj(null, "PaperPlane", planeSpr, Vector3.zero, 34);
             planeObj.SetActive(false);
 
-            // ===== MANAGER & EXACT PER-SCENE ANCHORS =====
+            // ===== MANAGER & EXACT PER-SCENE ANCHORS + BLINK & AMBIENT CONFIG =====
             var mgrObj = new GameObject("DualCityManager");
             var weather = mgrObj.AddComponent<DualCityWeatherService>();
             var ctrl = mgrObj.AddComponent<DualCityPixelController>();
@@ -429,30 +443,54 @@ namespace DualCity.Editor
             ctrl.singaporeRoom = sgRoot;
             ctrl.seamHeart = seamHeart.transform;
 
-            ctrl.hzArtCurrent = hzArtCurObj.GetComponent<SpriteRenderer>();
-            ctrl.hzArtFadeFrom = hzFadeSr;
-            ctrl.sgArtCurrent = sgArtCurObj.GetComponent<SpriteRenderer>();
-            ctrl.sgArtFadeFrom = sgFadeSr;
+            ctrl.hzSkyRenderer = hzSkyObj.GetComponent<SpriteRenderer>();
+            ctrl.hzRoomRenderer = hzRoomObj.GetComponent<SpriteRenderer>();
+            ctrl.hzBlinkRenderer = hzBlinkObj.GetComponent<SpriteRenderer>();
+            ctrl.hzGlowRenderer = hzGlowObj.GetComponent<SpriteRenderer>();
+            ctrl.hzWindowClouds = hzClouds;
+            ctrl.hzSteamGroup = hzSteam;
+            ctrl.hzMotesGroup = hzMotes;
 
-            // Exact visual anchor, 2-pane window glass bounding box, and dark-mode phone glow coordinates!
-            Color warmLamp = new Color(1.0f, 0.82f, 0.45f, 0.55f);
-            Color duskGlow = new Color(1.0f, 0.78f, 0.52f, 0.45f);
+            ctrl.sgSkyRenderer = sgSkyObj.GetComponent<SpriteRenderer>();
+            ctrl.sgRoomRenderer = sgRoomObj.GetComponent<SpriteRenderer>();
+            ctrl.sgBlinkRenderer = sgBlinkObj.GetComponent<SpriteRenderer>();
+            ctrl.sgGlowRenderer = sgGlowObj.GetComponent<SpriteRenderer>();
+            ctrl.sgWindowClouds = sgClouds;
+            ctrl.sgSteamGroup = sgSteam;
+            ctrl.sgMotesGroup = sgMotes;
+
             Rect hzWinRect = new Rect(0.31f, 0.20f, 0.38f, 0.31f);
             Rect sgWinRect = new Rect(0.27f, 0.14f, 0.41f, 0.39f);
             Rect fullRect  = new Rect(0.00f, 0.00f, 1.00f, 1.00f);
+            Color noGlow   = new Color(1f, 1f, 1f, 0f);
+            Color warmLamp = new Color(1.00f, 0.86f, 0.56f, 0.19f);
+            Color screenLit = new Color(0.56f, 0.82f, 1.00f, 0.18f);
+            Color screenDark = new Color(0.52f, 0.78f, 1.00f, 0.36f);
 
-            ctrl.hzHomeIdle   = MakePreset("hz_home_idle",   0.680f, 0.615f, 0.680f, 0.165f, 0.717f, 0.448f, warmLamp, 1.55f, hzWinRect);
-            ctrl.hzHomeBed    = MakePreset("hz_home_bed",    0.185f, 0.650f, 0.160f, 0.420f, 0.717f, 0.448f, warmLamp, 1.55f, hzWinRect, keepPhoneGlow: true, pu: 0.294f, pv: 0.615f);
-            ctrl.hzHomePc     = MakePreset("hz_home_pc",     0.608f, 0.535f, 0.608f, 0.275f, 0.717f, 0.448f, warmLamp, 1.55f, hzWinRect);
-            ctrl.hzOfficeWork = MakePreset("hz_office_work", 0.720f, 0.380f, 0.720f, 0.150f, 0.490f, 0.440f, warmLamp, 1.75f, new Rect(0.00f, 0.00f, 1.00f, 0.66f));
-            ctrl.hzOfficeGym  = MakePreset("hz_office_gym",  0.490f, 0.380f, 0.490f, 0.150f, 0.500f, 0.140f, warmLamp, 1.70f, new Rect(0.62f, 0.10f, 0.38f, 0.48f));
-            ctrl.hzOutdoor    = MakePreset("hz_outdoor",     0.640f, 0.360f, 0.640f, 0.130f, 0.440f, 0.650f, duskGlow, 1.50f, fullRect);
+            ctrl.hzHomeIdle   = MakePreset("hz_home_idle",   "hz_home",        false, 0.680f, 0.615f, 0.680f, 0.165f, hzWinRect,
+                new Vector2(0.66667f, 0.33611f), new Vector2(0.76f, 0.46f), 0.72f, screenLit, noGlow);
+            ctrl.hzHomeBed    = MakePreset("hz_home_bed",    "hz_home",        false, 0.185f, 0.650f, 0.160f, 0.420f, hzWinRect,
+                new Vector2(0.16354f, 0.53056f), new Vector2(0.295f, 0.615f), 0.65f, new Color(0.56f, 0.82f, 1f, 0.12f), screenDark);
+            ctrl.hzHomePc     = MakePreset("hz_home_pc",     "hz_home",        false, 0.608f, 0.535f, 0.608f, 0.275f, hzWinRect,
+                new Vector2(0.61458f, 0.43056f), new Vector2(0.775f, 0.495f), 0.82f, screenLit, screenDark);
+            ctrl.hzOfficeWork = MakePreset("hz_office_work", "hz_office_work", false, 0.720f, 0.380f, 0.720f, 0.150f, new Rect(0.00f, 0.00f, 1.00f, 0.66f),
+                new Vector2(0.70104f, 0.36111f), new Vector2(0.495f, 0.460f), 0.88f, warmLamp, noGlow,
+                hasSteam: true, steamNorm: new Vector2(0.092f, 0.730f));
+            ctrl.hzOfficeGym  = MakePreset("hz_office_gym",  "hz_office_gym",  false, 0.490f, 0.380f, 0.490f, 0.150f, new Rect(0.62f, 0.10f, 0.38f, 0.48f),
+                new Vector2(0.50938f, 0.32222f), new Vector2(0.48f, 0.15f), 0.85f, new Color(1f, 0.94f, 0.80f, 0.14f), noGlow);
+            ctrl.hzOutdoor    = MakePreset("hz_outdoor",     null,             true,  0.640f, 0.360f, 0.640f, 0.130f, fullRect,
+                new Vector2(0.62292f, 0.30556f), new Vector2(0.24f, 0.42f), 0.95f, new Color(1f, 0.82f, 0.56f, 0.16f), new Color(1f, 0.85f, 0.55f, 0.12f));
 
-            ctrl.sgHomeIdle      = MakePreset("sg_home_idle",      0.350f, 0.563f, 0.350f, 0.178f, 0.790f, 0.480f, warmLamp, 1.65f, sgWinRect);
-            ctrl.sgHomeBed       = MakePreset("sg_home_bed",       0.867f, 0.548f, 0.872f, 0.341f, 0.790f, 0.480f, warmLamp, 1.65f, sgWinRect, keepPhoneGlow: true, pu: 0.815f, pv: 0.560f);
-            ctrl.sgSchoolWork    = MakePreset("sg_school_work",    0.630f, 0.380f, 0.630f, 0.140f, 0.180f, 0.500f, warmLamp, 1.70f, new Rect(0.00f, 0.00f, 0.62f, 0.62f));
-            ctrl.sgOutdoorPark   = MakePreset("sg_outdoor_park",   0.500f, 0.440f, 0.500f, 0.190f, 0.640f, 0.240f, duskGlow, 1.95f, fullRect);
-            ctrl.sgOutdoorStreet = MakePreset("sg_outdoor_street", 0.670f, 0.580f, 0.670f, 0.380f, 0.890f, 0.410f, duskGlow, 1.65f, fullRect);
+            ctrl.sgHomeIdle      = MakePreset("sg_home_idle",      "sg_home",        false, 0.350f, 0.563f, 0.350f, 0.178f, sgWinRect,
+                new Vector2(0.35833f, 0.32083f), new Vector2(0.795f, 0.475f), 0.90f, warmLamp, noGlow);
+            ctrl.sgHomeBed       = MakePreset("sg_home_bed",       "sg_home",        false, 0.867f, 0.548f, 0.872f, 0.341f, sgWinRect,
+                new Vector2(0.87813f, 0.50000f), new Vector2(0.810f, 0.555f), 0.65f, warmLamp, screenDark);
+            ctrl.sgSchoolWork    = MakePreset("sg_school_work",    "sg_school_work", false, 0.630f, 0.380f, 0.630f, 0.140f, new Rect(0.00f, 0.00f, 0.62f, 0.62f),
+                new Vector2(0.61042f, 0.37361f), new Vector2(0.185f, 0.505f), 0.92f, warmLamp, noGlow);
+            ctrl.sgOutdoorPark   = MakePreset("sg_outdoor_park",   null,             true,  0.500f, 0.440f, 0.500f, 0.190f, fullRect,
+                new Vector2(0.51146f, 0.39306f), new Vector2(0.22f, 0.36f), 0.95f, new Color(0.86f, 0.72f, 1f, 0.15f), new Color(0.76f, 0.68f, 1f, 0.14f));
+            ctrl.sgOutdoorStreet = MakePreset("sg_outdoor_street", null,             true,  0.670f, 0.580f, 0.670f, 0.380f, fullRect,
+                new Vector2(0.67500f, 0.54583f), new Vector2(0.26f, 0.42f), 0.90f, new Color(1f, 0.84f, 0.56f, 0.16f), new Color(1f, 0.84f, 0.56f, 0.16f));
 
             ctrl.hzCharAnchor = hzAnchorObj.transform;
             ctrl.hzHeartBubble = hzBubble;
@@ -464,20 +502,12 @@ namespace DualCity.Editor
             ctrl.badgeMeSprite = badgeMe;
             ctrl.badgeTaSprite = badgeTa;
 
-            ctrl.hzAmbientGlow = hzGlowObj.GetComponent<SpriteRenderer>();
-            ctrl.sgAmbientGlow = sgGlowObj.GetComponent<SpriteRenderer>();
-            ctrl.hzNightOverlay = hzNightSr;
-            ctrl.sgNightOverlay = sgNightSr;
-            ctrl.hzWindowWeatherMask = hzWinMask;
-            ctrl.sgWindowWeatherMask = sgWinMask;
-            ctrl.cardFullMaskSprite = whiteSq;
-            ctrl.hzWindowWeatherTint = hzWinTintSr;
-            ctrl.sgWindowWeatherTint = sgWinTintSr;
             ctrl.hzRainGroup = hzRain;
             ctrl.sgRainGroup = sgRain;
             ctrl.weatherService = weather;
             ctrl.paperPlane = planeObj.transform;
             ctrl.heartParticleSprite = heartSpr;
+            ctrl.goldHeartParticleSprite = fxGoldHeart;
             ctrl.whooshFxSprite = fxWhoosh;
             ctrl.sparkleFxSprite = fxSparkle;
             ctrl.musicNoteFxSprite = fxMusicNote;
@@ -488,7 +518,8 @@ namespace DualCity.Editor
                 LoadSpr("icon_scene.png"),
                 planeSpr,
                 LoadSpr("icon_lamp.png"),
-                LoadSpr("icon_note.png"),
+                LoadSprOptional("icon_daily.png") ?? LoadSpr("icon_note.png"),
+                LoadSprOptional("icon_alarm.png") ?? LoadSpr("icon_note.png"),
                 portraitHz,
                 portraitSg
             );
@@ -497,53 +528,70 @@ namespace DualCity.Editor
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
 
-        private static void AddCardMask(Transform cardRoot, Sprite whiteSq)
+        private static Transform CreateCloudGroup(Transform parent, string name, Sprite cloudSpr, int sortingOrder)
         {
-            var maskObj = new GameObject("CardMask");
-            maskObj.transform.SetParent(cardRoot, false);
-            maskObj.transform.localScale = new Vector3(DualCityPixelController.CardWorldW - 0.12f, DualCityPixelController.CardWorldH - 0.12f, 1f);
-            var mask = maskObj.AddComponent<SpriteMask>();
-            mask.sprite = whiteSq;
-            mask.isCustomRangeActive = true;
-            mask.backSortingOrder = 10;
-            mask.frontSortingOrder = 20;
-        }
-
-        private static SpriteMask AddWindowWeatherMask(Transform cardRoot, string name, Sprite initialMaskSprite)
-        {
-            var maskObj = new GameObject(name);
-            maskObj.transform.SetParent(cardRoot, false);
-            maskObj.transform.localPosition = Vector3.zero;
-            maskObj.transform.localScale = Vector3.one;
-            var mask = maskObj.AddComponent<SpriteMask>();
-            mask.sprite = initialMaskSprite;
-            mask.alphaCutoff = 0.5f;
-            mask.isCustomRangeActive = true;
-            mask.backSortingOrder = 4;
-            mask.frontSortingOrder = 8;
-            return mask;
-        }
-
-        private static void CreateAmbientMotes(Transform parent, string name, Sprite moteSpr, Color tint)
-        {
-            var root = new GameObject(name);
-            root.transform.SetParent(parent, false);
-            Vector2[] offsets =
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+            if (cloudSpr == null) return root;
+            for (int i = 0; i < 2; i++)
             {
-                new Vector2(-4.5f, 2.2f), new Vector2(-1.4f, -1.8f), new Vector2(1.8f, 2.5f),
-                new Vector2(4.2f, -1.5f), new Vector2(0.2f, 0.6f)
-            };
-            for (int i = 0; i < offsets.Length; i++)
-            {
-                var m = CreateSpriteObj(root.transform, $"Mote_{i}", moteSpr, offsets[i], 18, SpriteMaskInteraction.VisibleInsideMask);
-                m.transform.localScale = Vector3.one * (0.45f + (i % 2) * 0.2f);
-                var sr = m.GetComponent<SpriteRenderer>();
-                sr.color = tint;
-                var anim = m.AddComponent<AmbientMoteAnimator>();
-                anim.driftSpeed = 0.22f + i * 0.05f;
-                anim.twinkleSpeed = 1.6f + i * 0.35f;
-                anim.baseAlpha = 0.50f;
+                var c = CreateSpriteObj(root, $"Cloud_{i}", cloudSpr, new Vector3(i == 0 ? -1.4f : 1.5f, i == 0 ? 0.35f : -0.15f, 0f), sortingOrder);
+                c.transform.localScale = Vector3.one * (i == 0 ? 0.52f : 0.42f);
+                c.GetComponent<SpriteRenderer>().color = new Color(0.94f, 0.97f, 1f, 0.30f);
             }
+            return root;
+        }
+
+        private static Transform CreateSteamGroup(Transform parent, string name, Sprite steamSpr, int sortingOrder)
+        {
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+            if (steamSpr != null)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    var w = CreateSpriteObj(root, $"Wisp_{i}", steamSpr, Vector3.zero, sortingOrder);
+                    w.GetComponent<SpriteRenderer>().color = new Color(1f, 0.98f, 0.94f, 0.38f);
+                }
+            }
+            root.gameObject.SetActive(false);
+            return root;
+        }
+
+        private static Transform CreateMotesGroup(Transform parent, string name, Sprite moteSpr, int sortingOrder)
+        {
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+            if (moteSpr == null) return root;
+            for (int i = 0; i < 5; i++)
+            {
+                var m = CreateSpriteObj(root, $"Mote_{i}", moteSpr, Vector3.zero, sortingOrder);
+                m.transform.localScale = Vector3.one * (0.28f + (i % 3) * 0.08f);
+                m.GetComponent<SpriteRenderer>().color = new Color(1f, 0.95f, 0.80f, 0.30f);
+            }
+            return root;
+        }
+
+        private static void CreateOuterMatteFrame(Sprite whiteSq, Color bgCol)
+        {
+            var root = new GameObject("OuterMatteFrame").transform;
+            float halfW = DualCityPixelController.CardWorldW * 0.5f;
+            float topEdge = DualCityPixelController.HzRoomY + DualCityPixelController.CardWorldH * 0.5f;
+            float botEdge = DualCityPixelController.SgRoomY - DualCityPixelController.CardWorldH * 0.5f;
+            float midY = (topEdge + botEdge) * 0.5f;
+            float totalH = topEdge - botEdge;
+
+            void Strip(string name, Vector3 pos, Vector3 scale)
+            {
+                var obj = CreateSpriteObj(root, name, whiteSq, pos, 22);
+                obj.transform.localScale = scale;
+                obj.GetComponent<SpriteRenderer>().color = bgCol;
+            }
+
+            Strip("Matte_Top",   new Vector3(0f, topEdge + 3.0f, 0f),  new Vector3(24f, 6.0f, 1f));
+            Strip("Matte_Bot",   new Vector3(0f, botEdge - 3.0f, 0f),  new Vector3(24f, 6.0f, 1f));
+            Strip("Matte_Left",  new Vector3(-halfW - 3.0f, midY, 0f), new Vector3(6.0f, totalH + 12f, 1f));
+            Strip("Matte_Right", new Vector3(halfW + 3.0f, midY, 0f),  new Vector3(6.0f, totalH + 12f, 1f));
         }
 
         private static GameObject CreateSpriteObj(
@@ -564,15 +612,15 @@ namespace DualCity.Editor
             return obj;
         }
 
-        private static GameObject CreateRainGroup(Transform parent, string name, Sprite rainSpr)
+        private static GameObject CreateRainGroup(Transform parent, string name, Sprite rainSpr, int sortingOrder)
         {
             var group = new GameObject(name);
             group.transform.SetParent(parent, false);
-            for (int i = 0; i < 24; i++)
+            for (int i = 0; i < 22; i++)
             {
-                Vector3 pos = new Vector3(-3.0f + i * 0.26f, ((i * 43) % 50 - 25) * 0.14f, 0f);
-                var drop = CreateSpriteObj(group.transform, $"Drop_{i}", rainSpr, pos, 7, SpriteMaskInteraction.VisibleInsideMask);
-                drop.transform.localScale = Vector3.one * 0.82f;
+                Vector3 pos = new Vector3(-2.6f + i * 0.25f, ((i * 43) % 50 - 25) * 0.12f, 0f);
+                var drop = CreateSpriteObj(group.transform, $"Drop_{i}", rainSpr, pos, sortingOrder, SpriteMaskInteraction.None);
+                drop.transform.localScale = Vector3.one * 0.78f;
                 drop.GetComponent<SpriteRenderer>().color = new Color(0.84f, 0.93f, 1f, 0.78f);
             }
             group.SetActive(false);
@@ -585,7 +633,8 @@ namespace DualCity.Editor
             Sprite icoScene,
             Sprite icoPlane,
             Sprite icoLamp,
-            Sprite icoNote,
+            Sprite icoDaily,
+            Sprite icoAlarm,
             Sprite hzPortrait,
             Sprite sgPortrait)
         {
@@ -614,7 +663,7 @@ namespace DualCity.Editor
 
             Font uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-            // ===== TOP BAR =====
+            // ===== TOP BAR (compact height=132 so floating Love/13:14 pill fits cleanly right below it!) =====
             var topBar = new GameObject("TopBanner", typeof(RectTransform), typeof(Image));
             topBar.transform.SetParent(safeObj.transform, false);
             var topImg = topBar.GetComponent<Image>();
@@ -624,10 +673,10 @@ namespace DualCity.Editor
             topRect.anchorMin = new Vector2(0.03f, 1f);
             topRect.anchorMax = new Vector2(0.97f, 1f);
             topRect.pivot = new Vector2(0.5f, 1f);
-            topRect.anchoredPosition = new Vector2(0f, -16f);
-            topRect.sizeDelta = new Vector2(0f, 146f);
+            topRect.anchoredPosition = new Vector2(0f, -12f);
+            topRect.sizeDelta = new Vector2(0f, 132f);
 
-            ctrl.topStatusText = CreateText(topBar.transform, "StatusText", "HZ Home · SG Home", uiFont, 29, new Color(1f, 0.95f, 0.88f));
+            ctrl.topStatusText = CreateText(topBar.transform, "StatusText", "HZ Home · SG Home", uiFont, 28, new Color(1f, 0.95f, 0.88f));
             var stRect = ctrl.topStatusText.GetComponent<RectTransform>();
             stRect.anchorMin = new Vector2(0.03f, 0.48f);
             stRect.anchorMax = new Vector2(0.76f, 0.95f);
@@ -635,7 +684,7 @@ namespace DualCity.Editor
             stRect.offsetMax = Vector2.zero;
             ctrl.topStatusText.alignment = TextAnchor.MiddleLeft;
 
-            ctrl.toastHintText = CreateText(topBar.transform, "HintText", "Tap Scene to switch place & pose!", uiFont, 25, new Color(1f, 0.78f, 0.84f));
+            ctrl.toastHintText = CreateText(topBar.transform, "HintText", "Tap Center Heart for 13:14!", uiFont, 24, new Color(1f, 0.78f, 0.84f));
             var htRect = ctrl.toastHintText.GetComponent<RectTransform>();
             htRect.anchorMin = new Vector2(0.03f, 0.06f);
             htRect.anchorMax = new Vector2(0.76f, 0.48f);
@@ -660,19 +709,19 @@ namespace DualCity.Editor
             StretchFull(ctrl.roleSwitchLabel.GetComponent<RectTransform>());
             UnityEventTools.AddVoidPersistentListener(roleBtn.onClick, ctrl.ToggleDeviceRole);
 
-            // ===== BOTTOM 4-ICON PIXEL DOCK (Merge removed -> permanently seamless dual-panel!) =====
+            // ===== BOTTOM 5-ICON PIXEL DOCK (Scene, To SG/HZ, Light, Daily Q+Note, iPhone Alarm) =====
             var dock = new GameObject("PixelDock", typeof(RectTransform));
             dock.transform.SetParent(safeObj.transform, false);
             var dockRect = dock.GetComponent<RectTransform>();
-            dockRect.anchorMin = new Vector2(0.04f, 0f);
-            dockRect.anchorMax = new Vector2(0.96f, 0f);
+            dockRect.anchorMin = new Vector2(0.03f, 0f);
+            dockRect.anchorMax = new Vector2(0.97f, 0f);
             dockRect.pivot = new Vector2(0.5f, 0f);
-            dockRect.anchoredPosition = new Vector2(0f, 20f);
-            dockRect.sizeDelta = new Vector2(0f, 166f);
+            dockRect.anchoredPosition = new Vector2(0f, 18f);
+            dockRect.sizeDelta = new Vector2(0f, 162f);
 
             var layout = dock.AddComponent<HorizontalLayoutGroup>();
-            layout.spacing = 22f;
-            layout.padding = new RectOffset(8, 8, 6, 6);
+            layout.spacing = 14f;
+            layout.padding = new RectOffset(6, 6, 6, 6);
             layout.childControlWidth = true;
             layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
@@ -689,8 +738,11 @@ namespace DualCity.Editor
             ctrl.lampButtonLabel = lampLbl;
             UnityEventTools.AddVoidPersistentListener(bLamp.onClick, ctrl.ToggleMyLamp);
 
-            Button bNote = CreatePixelIconButton(dock.transform, "BtnNote", btnBg, icoNote, "Note", uiFont, out _);
-            UnityEventTools.AddVoidPersistentListener(bNote.onClick, ctrl.OpenNoteInput);
+            Button bDaily = CreatePixelIconButton(dock.transform, "BtnDaily", btnBg, icoDaily, "Daily", uiFont, out _);
+            UnityEventTools.AddVoidPersistentListener(bDaily.onClick, ctrl.OpenDailyHub);
+
+            Button bAlarm = CreatePixelIconButton(dock.transform, "BtnAlarm", btnBg, icoAlarm, "Alarm", uiFont, out _);
+            UnityEventTools.AddVoidPersistentListener(bAlarm.onClick, ctrl.OpenAlarmHub);
 
             // ===== COMPACT SCENE & STATE SWITCHER PANEL =====
             var panel = new GameObject("SceneStatePanel", typeof(RectTransform), typeof(Image));
@@ -702,7 +754,7 @@ namespace DualCity.Editor
             pRect.anchorMin = new Vector2(0.04f, 0f);
             pRect.anchorMax = new Vector2(0.96f, 0f);
             pRect.pivot = new Vector2(0.5f, 0f);
-            pRect.anchoredPosition = new Vector2(0f, 198f);
+            pRect.anchoredPosition = new Vector2(0f, 194f);
             pRect.sizeDelta = new Vector2(0f, 410f);
 
             ctrl.scenePanelTitle = CreateText(panel.transform, "PanelTitle", "Hangzhou · Scene & State", uiFont, 34, new Color(1f, 0.93f, 0.80f));
@@ -782,7 +834,7 @@ namespace DualCity.Editor
             panel.SetActive(false);
             ctrl.scenePanel = panel;
 
-            // ===== FIRST-LAUNCH DEVICE IDENTITY PICKER WITH PIXEL PORTRAITS =====
+            // ===== FIRST-LAUNCH DEVICE IDENTITY PICKER WITH HD PORTRAITS =====
             var pickerOverlay = new GameObject("RolePickerOverlay", typeof(RectTransform), typeof(Image));
             pickerOverlay.transform.SetParent(safeObj.transform, false);
             StretchFull(pickerOverlay.GetComponent<RectTransform>());
@@ -874,12 +926,11 @@ namespace DualCity.Editor
         {
             var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             obj.transform.SetParent(parent, false);
-            var img = obj.GetComponent<Image>();
-            img.sprite = bgSpr;
-            img.color = Color.white;
-
+            var bg = obj.GetComponent<Image>();
+            bg.sprite = bgSpr;
+            bg.color = Color.white;
             var btn = obj.GetComponent<Button>();
-            btn.targetGraphic = img;
+            btn.targetGraphic = bg;
 
             var iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
             iconObj.transform.SetParent(obj.transform, false);
@@ -887,51 +938,49 @@ namespace DualCity.Editor
             iconImg.sprite = iconSpr;
             iconImg.preserveAspect = true;
             var ir = iconObj.GetComponent<RectTransform>();
-            ir.anchorMin = new Vector2(0.20f, 0.38f);
-            ir.anchorMax = new Vector2(0.80f, 0.88f);
+            ir.anchorMin = new Vector2(0.18f, 0.36f);
+            ir.anchorMax = new Vector2(0.82f, 0.90f);
             ir.offsetMin = Vector2.zero;
             ir.offsetMax = Vector2.zero;
 
-            labelText = CreateText(obj.transform, "Label", caption, font, 23, new Color(1f, 0.95f, 0.90f));
+            labelText = CreateText(obj.transform, "Caption", caption, font, 24, new Color(1f, 0.94f, 0.86f));
             labelText.fontStyle = FontStyle.Bold;
             var lr = labelText.GetComponent<RectTransform>();
-            lr.anchorMin = new Vector2(0f, 0.04f);
-            lr.anchorMax = new Vector2(1f, 0.36f);
+            lr.anchorMin = new Vector2(0.04f, 0.04f);
+            lr.anchorMax = new Vector2(0.96f, 0.36f);
             lr.offsetMin = Vector2.zero;
             lr.offsetMax = Vector2.zero;
-
             return btn;
         }
 
-        private static Button CreateRoleChoiceButton(Transform parent, string name, Sprite bgSpr, Sprite portraitSpr, string title, Color tint, Font font)
+        private static Button CreateRoleChoiceButton(Transform parent, string name, Sprite bgSpr, Sprite portraitSpr, string caption, Color tint, Font font)
         {
             var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             obj.transform.SetParent(parent, false);
-            var img = obj.GetComponent<Image>();
-            img.sprite = bgSpr;
-            img.color = tint;
+            var bg = obj.GetComponent<Image>();
+            bg.sprite = bgSpr;
+            bg.color = tint;
             var btn = obj.GetComponent<Button>();
-            btn.targetGraphic = img;
+            btn.targetGraphic = bg;
 
-            var avObj = new GameObject("Portrait", typeof(RectTransform), typeof(Image));
-            avObj.transform.SetParent(obj.transform, false);
-            var avImg = avObj.GetComponent<Image>();
-            avImg.sprite = portraitSpr;
-            avImg.preserveAspect = true;
-            var ar = avObj.GetComponent<RectTransform>();
-            ar.anchorMin = new Vector2(0.12f, 0.30f);
-            ar.anchorMax = new Vector2(0.88f, 0.90f);
-            ar.offsetMin = Vector2.zero;
-            ar.offsetMax = Vector2.zero;
+            var pObj = new GameObject("Portrait", typeof(RectTransform), typeof(Image));
+            pObj.transform.SetParent(obj.transform, false);
+            var pImg = pObj.GetComponent<Image>();
+            pImg.sprite = portraitSpr;
+            pImg.preserveAspect = true;
+            var pr = pObj.GetComponent<RectTransform>();
+            pr.anchorMin = new Vector2(0.14f, 0.28f);
+            pr.anchorMax = new Vector2(0.86f, 0.90f);
+            pr.offsetMin = Vector2.zero;
+            pr.offsetMax = Vector2.zero;
 
-            var lbl = CreateText(obj.transform, "Label", title, font, 34, Color.white);
+            var lbl = CreateText(obj.transform, "Label", caption, font, 34, Color.white);
             lbl.fontStyle = FontStyle.Bold;
             var lr = lbl.GetComponent<RectTransform>();
-            lr.anchorMin = new Vector2(0.05f, 0.05f);
-            lr.anchorMax = new Vector2(0.95f, 0.28f);
+            lr.anchorMin = new Vector2(0.05f, 0.04f);
+            lr.anchorMax = new Vector2(0.95f, 0.26f);
             lr.offsetMin = Vector2.zero;
             lr.offsetMax = Vector2.zero;
-
             return btn;
         }
     }
