@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -46,10 +46,26 @@ jobs:
           buildMethod: DualCity.Editor.DualCitySceneBuilder.BuildWebGLForCI
           allowDirtyBuild: true
 
+      - name: Bundle EdgeOne Pages China-direct API proxy & headers
+        run: |
+          if [ -d "EdgeOneOverlay" ]; then
+            cp -r EdgeOneOverlay/* build/WebGL/WebGL/
+          fi
+
       - name: Verify WebGL output
         run: |
           ls -la build/WebGL/WebGL
           test -f build/WebGL/WebGL/index.html
+          test -f build/WebGL/WebGL/edgeone.json
+
+      - name: Publish clean web-dist branch (for Tencent EdgeOne Pages auto-deploy!)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: web-dist
+          publish_dir: build/WebGL/WebGL
+          force_orphan: true
+          commit_message: "chore: publish DualCityHome WebGL + EdgeOne proxy"
 
       - name: Upload downloadable WebGL zip (for Cloudflare Pages / backup)
         uses: actions/upload-artifact@v4

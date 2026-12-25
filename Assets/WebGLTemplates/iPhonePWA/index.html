@@ -505,10 +505,22 @@
     }
 
     // ===== App State & Cloud Sync Store =====
-    const DEFAULT_WORKER_URL = "https://dualcity-sync.1806762783.workers.dev";
+    const FALLBACK_WORKER_URL = "https://dualcity-sync.1806762783.workers.dev";
+    const isCustomEdgeHost = !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname)
+      && !window.location.hostname.endsWith(".github.io")
+      && !window.location.hostname.endsWith(".workers.dev");
+    let initialWorkerUrl = (localStorage.getItem("dc_worker_url") || "").replace(/\/+$/, "");
+    if (isCustomEdgeHost && (!initialWorkerUrl || initialWorkerUrl.includes(".workers.dev"))) {
+      // Automatically use same-origin EdgeOne China-direct /api/* proxy when opened via custom domain!
+      initialWorkerUrl = window.location.origin;
+      localStorage.setItem("dc_worker_url", initialWorkerUrl);
+    } else if (!initialWorkerUrl) {
+      initialWorkerUrl = isCustomEdgeHost ? window.location.origin : FALLBACK_WORKER_URL;
+    }
+
     const store = {
       role: localStorage.getItem("dc_role") || "hz",
-      workerUrl: (localStorage.getItem("dc_worker_url") || DEFAULT_WORKER_URL).replace(/\/+$/, ""),
+      workerUrl: initialWorkerUrl,
       roomCode: localStorage.getItem("dc_room_code") || "hz-sg-1314",
       anniversary: JSON.parse(localStorage.getItem("dc_anniversary") || '{"startDate":"","nextMeetDate":"","custom1314Msg":""}'),
       dailyQuestion: JSON.parse(localStorage.getItem("dc_daily_q") || "null"),
