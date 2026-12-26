@@ -8,11 +8,11 @@ routes = [
   { pattern = "home.littlechickenwhite.dpdns.org", custom_domain = true }
 ]
 
-# Serve Unity 6 WebGL PWA static files directly on the same custom domain!
+# Serve Pure Native-Feel Web App (HTML5 Canvas 2D + Apple-grade Glass UI + WebP pixel art) directly on custom domain!
 [assets]
-directory = "../Build/CfStatic"
+directory = "../WebApp"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/health", "/Build/*"]
+run_worker_first = ["/api/*", "/health"]
 
 # 1) 05:14 UTC = 13:14:00 UTC+8 (Daily 13:14 Heartbeat Reminder)
 # 2) 15:00 UTC = 23:00:00 UTC+8 (Nightly 23:00 Tomorrow Weather Forecast for each phone's city!)

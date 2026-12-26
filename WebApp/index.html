@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>BotHome2.0 · 杭州 ↔ 新加坡</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BotHome2.0">
+  <meta name="theme-color" content="#3a2820">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Full-Bleed Cozy Warm Fairy-Lit Illustrated Backdrop -->
+  <div class="app-bg" aria-hidden="true"></div>
+  <div class="app-bg-vignette" aria-hidden="true"></div>
+  <canvas id="canvas-ambient" aria-hidden="true"></canvas>
+
+  <!-- Main Native-App Safe-Area Shell -->
+  <div class="app-shell">
+    <!-- Top Header & Love Stats Capsule -->
+    <header class="top-header">
+      <div class="glass-header-bar">
+        <div class="header-info">
+          <div class="weather-line" id="top-weather-line">杭州 · 家·待机 &nbsp;·&nbsp; 新加坡 · 家·待机</div>
+          <div class="sub-line" id="top-sub-line">轻点房间戳一戳 TA · 杭州 ↔ 新加坡 3,580 km</div>
+        </div>
+        <button class="role-chip" id="btn-role-switch" type="button" aria-label="切换身份">
+          <img class="role-chip-avatar" id="role-chip-avatar" src="assets/scenes/portrait_hz.webp" alt="">
+          <span class="role-chip-text" id="role-chip-text">我 · 杭州</span>
+          <svg class="role-chip-caret" viewBox="0 0 16 16" fill="none"><path d="M4.5 6.5L8 10L11.5 6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <button class="love-capsule" id="love-pill" type="button" aria-label="查看13:14心动时刻与今日统计">
+        <span class="sync-dot" id="sync-dot"></span>
+        <span class="love-capsule-text" id="love-pill-text">杭州 ↔ 新加坡 · ✈️ 0 · 💕 0</span>
+        <span class="love-capsule-badge" id="love-pill-badge">13:14</span>
+      </button>
+    </header>
+
+    <!-- Dual-City Framed Pixel Rooms Stage -->
+    <main class="stage" id="stage">
+      <div class="rooms-stack" id="rooms-stack">
+        <!-- Hangzhou Card -->
+        <section class="room-card" id="card-hz" data-city="hz" aria-label="杭州房间">
+          <canvas id="canvas-hz"></canvas>
+          <div class="room-overlay">
+            <div class="room-top-row">
+              <div class="city-badge city-badge-hz">
+                <span class="city-dot"></span>
+                <span class="city-name">杭州</span>
+                <span class="city-state-tag" id="tag-state-hz">家 · 待机</span>
+              </div>
+              <div class="owner-badge owner-me" id="owner-hz">我</div>
+            </div>
+            <div class="room-bottom-row">
+              <button class="note-chip hidden" id="note-chip-hz" type="button"></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Glowing Center Seam Heart -->
+        <button class="seam-heart-btn" id="btn-seam-heart" type="button" title="点击触发 13:14 心动时刻" aria-label="触发13:14心动时刻">
+          <svg class="seam-heart-svg" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </button>
+
+        <!-- Singapore Card -->
+        <section class="room-card" id="card-sg" data-city="sg" aria-label="新加坡房间">
+          <canvas id="canvas-sg"></canvas>
+          <div class="room-overlay">
+            <div class="room-top-row">
+              <div class="city-badge city-badge-sg">
+                <span class="city-dot"></span>
+                <span class="city-name">新加坡</span>
+                <span class="city-state-tag" id="tag-state-sg">家 · 待机</span>
+              </div>
+              <div class="owner-badge owner-ta" id="owner-sg">TA</div>
+            </div>
+            <div class="room-bottom-row">
+              <button class="note-chip hidden" id="note-chip-sg" type="button"></button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Full-Stage Cross-City Paper Plane & Celebration Canvas -->
+      <canvas id="canvas-fx" aria-hidden="true"></canvas>
+    </main>
+
+    <!-- Floating Apple-Grade Bottom Action Dock -->
+    <nav class="bottom-dock-wrap" aria-label="主要操作">
+      <div class="bottom-dock">
+        <button class="dock-btn" id="btn-open-scene" type="button">
+          <span class="dock-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5"/>
+              <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+              <path d="M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"/>
+            </svg>
+          </span>
+          <span class="dock-label">场景</span>
+        </button>
+
+        <button class="dock-btn dock-btn-primary" id="btn-send-plane" type="button">
+          <span class="dock-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 2L11 13"/>
+              <path d="M22 2L15 22l-4-9-9-4 20-7z"/>
+            </svg>
+          </span>
+          <span class="dock-label" id="plane-btn-label">给新加坡</span>
+        </button>
+
+        <button class="dock-btn" id="btn-open-daily" type="button">
+          <span class="dock-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="3"/>
+              <path d="M3 8l9 5.5L21 8"/>
+            </svg>
+          </span>
+          <span class="dock-label">互动</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Floating Warm Toast -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 1. Scene & State Switcher Bottom Sheet -->
+  <div class="sheet-backdrop" id="scene-modal">
+    <div class="ios-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title" id="scene-sheet-title">切换我的场景与状态</div>
+          <div class="sheet-sub" id="scene-sheet-sub">对方手机也会同步看到你此刻的样子</div>
+        </div>
+        <button class="sheet-close" data-close="scene-modal" type="button" aria-label="关闭">&times;</button>
+      </div>
+
+      <div class="sheet-section-label">所在地点</div>
+      <div class="segmented-bar" id="scene-tabs"></div>
+
+      <div class="sheet-section-label" style="margin-top:16px;">当前状态</div>
+      <div class="state-grid" id="state-grid"></div>
+      <div class="state-tip" id="state-tip"></div>
+    </div>
+  </div>
+
+  <!-- 2. Identity Picker Modal -->
+  <div class="sheet-backdrop center-modal" id="role-modal">
+    <div class="role-card">
+      <div class="role-card-title">谁拿着这台手机？</div>
+      <div class="role-card-sub">场景切换、纸飞机方向和每晚天气推送都会跟随你的城市</div>
+      <div class="role-grid">
+        <button class="role-option role-option-hz" id="pick-hz" type="button">
+          <div class="role-avatar-ring">
+            <img src="assets/scenes/portrait_hz.webp" alt="杭州">
+          </div>
+          <div class="role-option-name">杭州</div>
+          <div class="role-option-desc">西湖畔的温暖小窝</div>
+        </button>
+        <button class="role-option role-option-sg" id="pick-sg" type="button">
+          <div class="role-avatar-ring">
+            <img src="assets/scenes/portrait_sg.webp" alt="新加坡">
+          </div>
+          <div class="role-option-name">新加坡</div>
+          <div class="role-option-desc">滨海湾的浪漫小屋</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Daily Question (Blind Box) & Fridge Sticky Note Sheet -->
+  <div class="sheet-backdrop" id="daily-modal">
+    <div class="ios-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title">💌 双城互动</div>
+        <button class="sheet-close" data-close="daily-modal" type="button" aria-label="关闭">&times;</button>
+      </div>
+      <div class="segmented-bar two-col">
+        <button class="seg-btn active" id="tab-daily-q" type="button">今日一问（盲盒）</button>
+        <button class="seg-btn" id="tab-daily-note" type="button">冰箱便利贴</button>
+      </div>
+
+      <div id="pane-daily-q">
+        <div class="warm-card">
+          <div class="card-kicker" id="dq-date-label">今日一问</div>
+          <div class="question-text" id="dq-question-text"></div>
+        </div>
+        <div class="warm-card">
+          <div class="card-kicker" id="dq-my-label">写下你的回答（双方答完同时解锁）</div>
+          <textarea class="warm-textarea" id="dq-answer-input" maxlength="200" placeholder="写点只给 TA 看的真心话..."></textarea>
+          <button class="action-btn action-btn-primary full" id="dq-submit-btn" type="button">提交回答并封存盲盒</button>
+        </div>
+        <div class="warm-card">
+          <div class="card-kicker" id="dq-reveal-status">盲盒状态</div>
+          <div class="answer-grid">
+            <div class="answer-tile">
+              <div class="answer-city">杭州</div>
+              <div class="answer-body" id="dq-hz-ans">尚未回答</div>
+            </div>
+            <div class="answer-tile">
+              <div class="answer-city">新加坡</div>
+              <div class="answer-body" id="dq-sg-ans">尚未回答</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="pane-daily-note" style="display:none;">
+        <div class="warm-card">
+          <div class="card-kicker">贴一张冰箱便利贴</div>
+          <textarea class="warm-textarea" id="note-input" maxlength="80" placeholder="写一句想对 TA 说的话，贴在对方房间角落..."></textarea>
+          <div class="btn-row" style="margin-top:12px;">
+            <button class="action-btn action-btn-soft" data-close="daily-modal" type="button">取消</button>
+            <button class="action-btn action-btn-primary" id="note-confirm" type="button">贴上去</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 13:14 Heartbeat, Daily Counters, Anniversary & Push Hub Sheet -->
+  <div class="sheet-backdrop" id="love1314-modal">
+    <div class="ios-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title">💕 13:14 心动与今日互动</div>
+        <button class="sheet-close" data-close="love1314-modal" type="button" aria-label="关闭">&times;</button>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-num" id="stat-plane-num">0</div>
+          <div class="stat-lbl">✈️ 今日纸飞机</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="stat-poke-num">0</div>
+          <div class="stat-lbl">💕 今日戳一戳</div>
+        </div>
+      </div>
+
+      <div class="warm-card">
+        <div class="card-kicker">每日 13:14 心动倒计时</div>
+        <div class="countdown-text" id="next-1314-countdown">计算中...</div>
+        <div class="btn-row">
+          <button class="action-btn action-btn-primary" id="btn-preview-1314" type="button">预览 13:14 动画</button>
+          <button class="action-btn action-btn-soft" id="btn-test-push" type="button">发一条测试推送</button>
+        </div>
+      </div>
+
+      <div class="warm-card">
+        <div class="card-kicker">纪念日与下次见面</div>
+        <div class="field-row">
+          <div class="field-col">
+            <label class="field-label" for="ann-start-date">在一起纪念日</label>
+            <input class="warm-input" type="date" id="ann-start-date">
+          </div>
+          <div class="field-col">
+            <label class="field-label" for="ann-meet-date">下次见面日期</label>
+            <input class="warm-input" type="date" id="ann-meet-date">
+          </div>
+        </div>
+        <label class="field-label" for="ann-custom-msg">自定义 13:14 专属情话（选填）</label>
+        <input class="warm-input" type="text" id="ann-custom-msg" maxlength="80" placeholder="留空则每天轮播暖心短句">
+        <button class="action-btn action-btn-sage full" id="btn-save-ann" type="button" style="margin-top:10px;">保存纪念日并同步给 TA</button>
+      </div>
+
+      <div class="warm-card">
+        <div class="card-kicker">双机同步与锁屏推送</div>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <input class="warm-input" type="text" id="sync-room-code" maxlength="36" placeholder="双人房间口令">
+          <button class="action-btn action-btn-sage" id="btn-save-sync" type="button" style="flex:0 0 82px;">同步</button>
+        </div>
+        <button class="action-btn action-btn-primary full" id="btn-enable-push" type="button">开启 iOS 锁屏推送（含 13:14 与 23:00 天气）</button>
+        <div class="hint-small" id="sync-status-hint">开启后每天 13:14 准时心动提醒，每晚 23:00 自动推送你所在城市的明日天气与出行注意。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 13:14 Fullscreen Celebration Overlay -->
+  <div class="sheet-backdrop center-modal" id="celebration-1314">
+    <div class="c1314-card">
+      <div class="c1314-time">13:14</div>
+      <div class="c1314-sub" id="c1314-meta">杭州 ↔ 新加坡 · 3,580 km 同一秒想你</div>
+      <div class="c1314-quote" id="c1314-quote">13:14 一生一世，隔着山海也在同一秒想你 💕</div>
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button class="action-btn action-btn-primary" id="c1314-plane-btn" type="button">扔 13:14 纸飞机 ✈️</button>
+        <button class="action-btn action-btn-sage" id="c1314-daily-btn" type="button">答今日一问 💌</button>
+      </div>
+      <button class="action-btn action-btn-soft full" id="c1314-close-btn" type="button">收下这份心动 ✨</button>
+    </div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

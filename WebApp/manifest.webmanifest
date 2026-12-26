@@ -1,0 +1,19 @@
+{
+  "name": "BotHome2.0 · 杭州 ↔ 新加坡双城小窝",
+  "short_name": "BotHome2.0",
+  "description": "杭州 ↔ 新加坡温暖像素双城情侣小窝，支持双机实时同步、纸飞机互动、今日一问、13:14 心动与 23:00 明日天气推送",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#3a2820",
+  "theme_color": "#3a2820",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
