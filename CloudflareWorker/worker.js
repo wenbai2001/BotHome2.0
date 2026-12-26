@@ -391,6 +391,29 @@ export default {
     const url = new URL(request.url);
     const today = getUtc8DateParts();
 
+    // Serve Unity 6 pre-compressed .br / .gz WebGL bundles with exact single Content-Encoding
+    // using Cloudflare Workers' encodeBody: "manual" so the edge NEVER double-compresses them!
+    if (url.pathname.startsWith("/Build/") && (url.pathname.endsWith(".br") || url.pathname.endsWith(".gz")) && env.ASSETS) {
+      const isBr = url.pathname.endsWith(".br");
+      const assetReq = new Request(request.url, { method: "GET" });
+      const assetRes = await env.ASSETS.fetch(assetReq);
+      if (!assetRes.ok) return assetRes;
+      let contentType = "application/octet-stream";
+      if (url.pathname.includes(".wasm.")) contentType = "application/wasm";
+      else if (url.pathname.includes(".js.")) contentType = "application/javascript";
+      const headers = new Headers();
+      headers.set("Content-Type", contentType);
+      headers.set("Content-Encoding", isBr ? "br" : "gzip");
+      headers.set("Cache-Control", "public, max-age=31536000, immutable");
+      const etag = assetRes.headers.get("ETag");
+      if (etag) headers.set("ETag", etag);
+      return new Response(request.method === "HEAD" ? null : assetRes.body, {
+        status: 200,
+        headers,
+        encodeBody: "manual",
+      });
+    }
+
     if (url.pathname === "/health" || (url.pathname === "/" && !env.ASSETS)) {
       return jsonResp({
         ok: true,
