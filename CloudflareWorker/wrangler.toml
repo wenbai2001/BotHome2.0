@@ -1,6 +1,18 @@
 name = "bothome-sync"
 main = "worker.js"
 compatibility_date = "2025-01-01"
+workers_dev = false
+
+# Automatically bind custom domain + DNS + HTTPS SSL directly via Cloudflare Workers (zero manual clicks!)
+routes = [
+  { pattern = "home.littlechickenwhite.dpdns.org", custom_domain = true }
+]
+
+# Serve Unity 6 WebGL PWA static files directly on the same custom domain!
+[assets]
+directory = "../Build/CfStatic"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/health"]
 
 # Every day at 05:14 UTC = 13:14:00 UTC+8 (Hangzhou & Singapore are BOTH UTC+8, zero DST!)
 [triggers]

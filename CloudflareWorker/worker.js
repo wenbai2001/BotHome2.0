@@ -312,7 +312,7 @@ export default {
     const url = new URL(request.url);
     const today = getUtc8DateParts();
 
-    if (url.pathname === "/" || url.pathname === "/health") {
+    if (url.pathname === "/health" || (url.pathname === "/" && !env.ASSETS)) {
       return jsonResp({
         ok: true,
         service: "BotHome2.0 Sync & 13:14 Web Push",
@@ -474,6 +474,9 @@ export default {
       return jsonResp(stripPrivateForClient(room), 200, request);
     }
 
+    if (env.ASSETS) {
+      return env.ASSETS.fetch(request);
+    }
     return jsonResp({ ok: false, error: "Not found" }, 404, request);
   },
 
