@@ -48,6 +48,7 @@ jobs:
 
       - name: Bundle EdgeOne Pages China-direct API proxy & headers
         run: |
+          sudo chown -R "$(id -u):$(id -g)" build/WebGL/WebGL
           if [ -d "EdgeOneOverlay" ]; then
             cp -r EdgeOneOverlay/* build/WebGL/WebGL/
           fi
