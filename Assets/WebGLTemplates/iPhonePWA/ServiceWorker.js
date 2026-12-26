@@ -1,4 +1,4 @@
-const CACHE_NAME = {{{ JSON.stringify(COMPANY_NAME + "-" + PRODUCT_NAME + "-" + PRODUCT_VERSION) }}};
+const CACHE_NAME = {{{ JSON.stringify(COMPANY_NAME + "-" + PRODUCT_NAME + "-" + PRODUCT_VERSION) }}} + "-r2";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -16,27 +16,11 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname === "/health") return;
+  if (url.pathname.startsWith("/api/") || url.pathname === "/health" || url.pathname.includes("/Build/")) return;
 
   if (event.request.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("ServiceWorker.js")) {
     event.respondWith(
       fetch(event.request).catch(() => caches.match(event.request))
-    );
-    return;
-  }
-
-  // Hashed Unity /Build/* files are 100% immutable -> Cache-First for instant repeat opens on iPhone!
-  if (url.pathname.includes("/Build/")) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then((cache) =>
-        cache.match(event.request).then((cached) => {
-          if (cached) return cached;
-          return fetch(event.request).then((res) => {
-            if (res && res.status === 200) cache.put(event.request, res.clone());
-            return res;
-          });
-        })
-      )
     );
     return;
   }

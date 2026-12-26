@@ -405,6 +405,9 @@ export default {
       headers.set("Content-Type", contentType);
       headers.set("Content-Encoding", isBr ? "br" : "gzip");
       headers.set("Cache-Control", "public, max-age=31536000, immutable");
+      headers.set("Vary", "Accept-Encoding");
+      const contentLen = assetRes.headers.get("Content-Length");
+      if (contentLen) headers.set("Content-Length", contentLen);
       const etag = assetRes.headers.get("ETag");
       if (etag) headers.set("ETag", etag);
       return new Response(request.method === "HEAD" ? null : assetRes.body, {
