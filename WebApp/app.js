@@ -120,26 +120,32 @@
     },
   };
 
-  // Exact pixel-verified illustration presets (960x720 coordinate space)
+  // Exact pixel-verified illustration presets (960x720 coordinate space) with Day/Dusk/Night sky keyframes
   const HZ_WIN = { x: 0.31, y: 0.20, w: 0.38, h: 0.31 };
   const SG_WIN = { x: 0.27, y: 0.14, w: 0.41, h: 0.39 };
   const FULL_WIN = { x: 0, y: 0, w: 1, h: 1 };
 
-  const PRESETS = {
-    hz_0_0: { file: "hz_home_idle", sky: "hz_home_sky", outdoor: false, sleep: false, hasReact: true, char: [0.680, 0.615], bubble: [0.680, 0.165], win: HZ_WIN, blink: [0.66667, 0.33611], glow: [0.76, 0.46, 0.22, "rgba(155,212,255,0.16)"] },
-    hz_0_1: { file: "hz_home_bed", sky: "hz_home_sky", outdoor: false, sleep: false, hasReact: true, char: [0.185, 0.650], bubble: [0.160, 0.420], win: HZ_WIN, blink: [0.16354, 0.53056], glow: [0.295, 0.615, 0.18, "rgba(155,212,255,0.13)"] },
-    hz_0_2: { file: "hz_home_pc", sky: "hz_home_sky", outdoor: false, sleep: false, hasReact: true, char: [0.608, 0.535], bubble: [0.608, 0.275], win: HZ_WIN, blink: [0.61458, 0.43056], glow: [0.775, 0.495, 0.24, "rgba(155,212,255,0.18)"] },
-    hz_0_5: { file: "hz_home_sleep", sky: "hz_home_sleep_sky", outdoor: false, sleep: true, hasReact: false, char: [0.180, 0.650], bubble: [0.170, 0.430], win: HZ_WIN, zzz: [0.165, 0.505] },
-    hz_1_3: { file: "hz_office_work", sky: "hz_office_work_sky", outdoor: false, sleep: false, hasReact: false, char: [0.720, 0.380], bubble: [0.720, 0.150], win: { x: 0, y: 0, w: 1, h: 0.66 }, blink: [0.70104, 0.36111], glow: [0.495, 0.460, 0.26, "rgba(255,220,145,0.18)"], steam: [0.092, 0.730] },
-    hz_1_4: { file: "hz_office_gym", sky: "hz_office_gym_sky", outdoor: false, sleep: false, hasReact: false, char: [0.490, 0.380], bubble: [0.490, 0.150], win: { x: 0.62, y: 0.10, w: 0.38, h: 0.48 }, blink: [0.50938, 0.32222], glow: [0.48, 0.15, 0.25, "rgba(255,240,205,0.14)"] },
-    hz_2_0: { file: "hz_outdoor", sky: null, outdoor: true, sleep: false, hasReact: false, char: [0.640, 0.360], bubble: [0.640, 0.130], win: FULL_WIN, blink: [0.62292, 0.30556], glow: [0.24, 0.42, 0.28, "rgba(255,210,145,0.15)"] },
+  const HZ_HOME_SKY = { day: "hz_home_sky_day", dusk: "hz_home_sky_dusk", night: "hz_home_sky_night" };
+  const SG_HOME_SKY = { day: "sg_home_sky_day", dusk: "sg_home_sky_dusk", night: "sg_home_sky_night" };
+  const HZ_WORK_SKY = { day: "hz_office_work_sky_day", dusk: null, night: "hz_office_work_sky" };
+  const HZ_GYM_SKY  = { day: "hz_office_gym_sky_day",  dusk: null, night: "hz_office_gym_sky" };
+  const SG_SCH_SKY  = { day: "sg_school_work_sky_day", dusk: "sg_school_work_sky", night: "sg_school_work_sky_night" };
 
-    sg_0_0: { file: "sg_home_idle", sky: "sg_home_sky", outdoor: false, sleep: false, hasReact: true, char: [0.350, 0.563], bubble: [0.350, 0.178], win: SG_WIN, blink: [0.35833, 0.32083], glow: [0.795, 0.475, 0.26, "rgba(255,218,142,0.18)"] },
-    sg_0_1: { file: "sg_home_bed", sky: "sg_home_sky", outdoor: false, sleep: false, hasReact: true, char: [0.867, 0.548], bubble: [0.872, 0.341], win: SG_WIN, blink: [0.87813, 0.50000], glow: [0.810, 0.555, 0.20, "rgba(255,218,142,0.16)"] },
-    sg_0_5: { file: "sg_home_sleep", sky: "sg_home_sleep_sky", outdoor: false, sleep: true, hasReact: false, char: [0.865, 0.585], bubble: [0.865, 0.380], win: SG_WIN, zzz: [0.860, 0.480] },
-    sg_1_2: { file: "sg_school_work", sky: "sg_school_work_sky", outdoor: false, sleep: false, hasReact: false, char: [0.630, 0.380], bubble: [0.630, 0.140], win: { x: 0, y: 0, w: 0.62, h: 0.62 }, blink: [0.61042, 0.37361], glow: [0.185, 0.505, 0.26, "rgba(255,218,142,0.18)"] },
-    sg_2_3: { file: "sg_outdoor_park", sky: null, outdoor: true, sleep: false, hasReact: false, char: [0.500, 0.440], bubble: [0.500, 0.190], win: FULL_WIN, blink: [0.51146, 0.39306], glow: [0.22, 0.36, 0.28, "rgba(255,220,164,0.14)"] },
-    sg_2_4: { file: "sg_outdoor_street", sky: null, outdoor: true, sleep: false, hasReact: false, char: [0.670, 0.580], bubble: [0.670, 0.380], win: FULL_WIN, blink: [0.67500, 0.54583], glow: [0.26, 0.42, 0.26, "rgba(255,214,142,0.16)"] },
+  const PRESETS = {
+    hz_0_0: { file: "hz_home_idle", skySet: HZ_HOME_SKY, outdoor: false, sleep: false, hasReact: true, char: [0.680, 0.615], bubble: [0.680, 0.165], win: HZ_WIN, blink: [0.66667, 0.33611], glow: [0.76, 0.46, 0.22, "rgba(155,212,255,0.16)"] },
+    hz_0_1: { file: "hz_home_bed", skySet: HZ_HOME_SKY, outdoor: false, sleep: false, hasReact: true, char: [0.185, 0.650], bubble: [0.160, 0.420], win: HZ_WIN, blink: [0.16354, 0.53056], glow: [0.295, 0.615, 0.18, "rgba(155,212,255,0.13)"] },
+    hz_0_2: { file: "hz_home_pc", skySet: HZ_HOME_SKY, outdoor: false, sleep: false, hasReact: true, char: [0.608, 0.535], bubble: [0.608, 0.275], win: HZ_WIN, blink: [0.61458, 0.43056], glow: [0.775, 0.495, 0.24, "rgba(155,212,255,0.18)"] },
+    hz_0_5: { file: "hz_home_sleep", skySet: HZ_HOME_SKY, outdoor: false, sleep: true, hasReact: false, char: [0.180, 0.650], bubble: [0.170, 0.430], win: HZ_WIN, zzz: [0.165, 0.505] },
+    hz_1_3: { file: "hz_office_work", skySet: HZ_WORK_SKY, outdoor: false, sleep: false, hasReact: false, char: [0.720, 0.380], bubble: [0.720, 0.150], win: { x: 0, y: 0, w: 1, h: 0.66 }, blink: [0.70104, 0.36111], glow: [0.495, 0.460, 0.26, "rgba(255,220,145,0.18)"], steam: [0.092, 0.730] },
+    hz_1_4: { file: "hz_office_gym", skySet: HZ_GYM_SKY, outdoor: false, sleep: false, hasReact: false, char: [0.490, 0.380], bubble: [0.490, 0.150], win: { x: 0.62, y: 0.10, w: 0.38, h: 0.48 }, blink: [0.50938, 0.32222], glow: [0.48, 0.15, 0.25, "rgba(255,240,205,0.14)"] },
+    hz_2_0: { file: "hz_outdoor", skySet: null, outdoor: true, sleep: false, hasReact: false, char: [0.640, 0.360], bubble: [0.640, 0.130], win: FULL_WIN, blink: [0.62292, 0.30556], glow: [0.24, 0.42, 0.28, "rgba(255,210,145,0.15)"] },
+
+    sg_0_0: { file: "sg_home_idle", skySet: SG_HOME_SKY, outdoor: false, sleep: false, hasReact: true, char: [0.350, 0.563], bubble: [0.350, 0.178], win: SG_WIN, blink: [0.35833, 0.32083], glow: [0.795, 0.475, 0.26, "rgba(255,218,142,0.18)"] },
+    sg_0_1: { file: "sg_home_bed", skySet: SG_HOME_SKY, outdoor: false, sleep: false, hasReact: true, char: [0.867, 0.548], bubble: [0.872, 0.341], win: SG_WIN, blink: [0.87813, 0.50000], glow: [0.810, 0.555, 0.20, "rgba(255,218,142,0.16)"] },
+    sg_0_5: { file: "sg_home_sleep", skySet: SG_HOME_SKY, outdoor: false, sleep: true, hasReact: false, char: [0.865, 0.585], bubble: [0.865, 0.380], win: SG_WIN, zzz: [0.860, 0.480] },
+    sg_1_2: { file: "sg_school_work", skySet: SG_SCH_SKY, outdoor: false, sleep: false, hasReact: false, char: [0.630, 0.380], bubble: [0.630, 0.140], win: { x: 0, y: 0, w: 0.62, h: 0.62 }, blink: [0.61042, 0.37361], glow: [0.185, 0.505, 0.26, "rgba(255,218,142,0.18)"] },
+    sg_2_3: { file: "sg_outdoor_park", skySet: null, outdoor: true, sleep: false, hasReact: false, char: [0.500, 0.440], bubble: [0.500, 0.190], win: FULL_WIN, blink: [0.51146, 0.39306], glow: [0.22, 0.36, 0.28, "rgba(255,220,164,0.14)"] },
+    sg_2_4: { file: "sg_outdoor_street", skySet: null, outdoor: true, sleep: false, hasReact: false, char: [0.670, 0.580], bubble: [0.670, 0.380], win: FULL_WIN, blink: [0.67500, 0.54583], glow: [0.26, 0.42, 0.26, "rgba(255,214,142,0.16)"] },
   };
 
   function getPreset(city, sceneId, stateId) {
@@ -204,8 +210,8 @@
       state: Number(localStorage.getItem("bh_sg_state") || 0),
     },
     weather: {
-      hz: { temp: null, raining: false, label: "" },
-      sg: { temp: null, raining: false, label: "" },
+      hz: { temp: null, raining: false, kind: "clear", cloudCover: 20, icon: "", sunriseH: 6.85, sunsetH: 17.15 },
+      sg: { temp: null, raining: false, kind: "partly", cloudCover: 45, icon: "", sunriseH: 7.05, sunsetH: 19.05 },
     },
     workerUrl: window.location.origin,
     roomCode: localStorage.getItem("dc_room_code") || "hz-sg-1314",
@@ -269,7 +275,11 @@
   function preloadPreset(preset) {
     if (!preset) return;
     getSceneImg(preset.file);
-    if (preset.sky) getSceneImg(preset.sky);
+    if (preset.skySet) {
+      if (preset.skySet.day) getSceneImg(preset.skySet.day);
+      if (preset.skySet.dusk) getSceneImg(preset.skySet.dusk);
+      if (preset.skySet.night) getSceneImg(preset.skySet.night);
+    }
     if (preset.hasReact) {
       getSceneImg(preset.file + "_throw");
       getSceneImg(preset.file + "_happy");
@@ -303,8 +313,12 @@
     sg: { pose: "base", poseUntil: 0, bubbleUntil: 0, blinkNext: 3.7, blinkUntil: 0, doubleBlink: false },
     plane: null, // { from, startTime, windupDur, flyDur, trail: [], seamBoosted: false }
     particles: [], // cross-stage hearts / sparkles / poke bursts
-    rainHz: Array.from({ length: 24 }, (_, i) => ({ x: (i * 0.043 + 0.02) % 1, y: (i * 0.19) % 1, spd: 0.72 + (i % 5) * 0.11, len: 0.055 + (i % 3) * 0.018 })),
-    rainSg: Array.from({ length: 24 }, (_, i) => ({ x: (i * 0.047 + 0.01) % 1, y: (i * 0.23) % 1, spd: 0.75 + (i % 5) * 0.10, len: 0.058 + (i % 3) * 0.018 })),
+    rainHz: Array.from({ length: 48 }, (_, i) => ({ x: (i * 0.037 + 0.02) % 1, y: (i * 0.17) % 1, spd: 0.72 + (i % 5) * 0.11, len: 0.052 + (i % 3) * 0.018 })),
+    rainSg: Array.from({ length: 48 }, (_, i) => ({ x: (i * 0.041 + 0.01) % 1, y: (i * 0.21) % 1, spd: 0.75 + (i % 5) * 0.10, len: 0.054 + (i % 3) * 0.018 })),
+    snowHz: Array.from({ length: 32 }, (_, i) => ({ x: (i * 0.059 + 0.03) % 1, y: (i * 0.13) % 1, spd: 0.11 + (i % 4) * 0.03, r: 0.0045 + (i % 3) * 0.0018, phase: i * 0.9 })),
+    snowSg: Array.from({ length: 32 }, (_, i) => ({ x: (i * 0.063 + 0.02) % 1, y: (i * 0.16) % 1, spd: 0.11 + (i % 4) * 0.03, r: 0.0045 + (i % 3) * 0.0018, phase: i * 1.1 })),
+    stars: Array.from({ length: 18 }, (_, i) => ({ x: 0.06 + ((i * 0.193) % 0.88), y: 0.07 + ((i * 0.137) % 0.42), r: (i % 3 === 0 ? 1.5 : 1.0), phase: i * 1.3 })),
+    lightning: { hz: { next: 8, until: 0 }, sg: { next: 11, until: 0 } },
     motes: Array.from({ length: 8 }, (_, i) => ({ x: 0.14 + (i * 0.11) % 0.76, y: 0.22 + (i * 0.17) % 0.64, phase: i * 1.15, spd: 0.35 + (i % 3) * 0.14 })),
     ambientBokeh: Array.from({ length: 16 }, (_, i) => ({
       x: (i * 0.073 + 0.03) % 1,
@@ -386,7 +400,63 @@
   function normX(u, W) { return ((u * SRC_W - CROP) / CROP_W) * W; }
   function normY(v, H) { return ((v * SRC_H - CROP) / CROP_H) * H; }
 
-  function renderRain(ctx, drops, winRect, W, H, dt, isOutdoor) {
+  // Optional URL debug overrides (hidden from normal UI) for testing any time/weather instantly
+  const simHourParam = urlParams.get("simHour");
+  const simWeatherParam = urlParams.get("simWeather");
+
+  function smoothstep(edge0, edge1, x) {
+    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  }
+
+  // Continuous minute-by-minute Day / Golden Dusk-Dawn / Starry Night blend weights per city!
+  function getSkyTimeWeights(city) {
+    const w = store.weather[city];
+    const sr = w.sunriseH ?? (city === "hz" ? 6.85 : 7.05);
+    const ss = w.sunsetH ?? (city === "hz" ? 17.15 : 19.05);
+
+    let hourFloat;
+    if (simHourParam !== null && !Number.isNaN(Number(simHourParam))) {
+      hourFloat = ((Number(simHourParam) % 24) + 24) % 24;
+    } else {
+      const u = getUtc8Parts();
+      hourFloat = u.hh + u.mm / 60 + u.ss / 3600;
+    }
+
+    let day = 0, dusk = 0, night = 0;
+    const dawnStart = sr - 0.85, dawnPeak = sr + 0.02, dawnEnd = sr + 0.90;
+    const duskStart = ss - 0.95, duskPeak = ss - 0.05, duskEnd = ss + 0.85;
+
+    if (hourFloat < dawnStart || hourFloat >= duskEnd) {
+      night = 1;
+    } else if (hourFloat < dawnPeak) {
+      const k = smoothstep(dawnStart, dawnPeak, hourFloat);
+      night = 1 - k;
+      dusk = k;
+    } else if (hourFloat < dawnEnd) {
+      const k = smoothstep(dawnPeak, dawnEnd, hourFloat);
+      dusk = 1 - k;
+      day = k;
+    } else if (hourFloat < duskStart) {
+      day = 1;
+    } else if (hourFloat < duskPeak) {
+      const k = smoothstep(duskStart, duskPeak, hourFloat);
+      day = 1 - k;
+      dusk = k;
+    } else {
+      const k = smoothstep(duskPeak, duskEnd, hourFloat);
+      dusk = 1 - k;
+      night = k;
+    }
+    return { day, dusk, night, hourFloat };
+  }
+
+  function getEffectiveWeatherKind(city) {
+    if (simWeatherParam) return simWeatherParam.toLowerCase();
+    return store.weather[city].kind || "clear";
+  }
+
+  function renderRain(ctx, drops, count, speedMul, winRect, W, H, dt, isOutdoor, isStorm) {
     const rx = normX(winRect.x, W);
     const ry = normY(winRect.y, H);
     const rw = (winRect.w * SRC_W / CROP_W) * W;
@@ -396,22 +466,183 @@
     ctx.beginPath();
     ctx.rect(rx, ry, rw, rh);
     ctx.clip();
-    ctx.strokeStyle = isOutdoor ? "rgba(218, 236, 255, 0.56)" : "rgba(210, 232, 255, 0.65)";
-    ctx.lineWidth = Math.max(1.2, W * 0.0024);
+    ctx.strokeStyle = isStorm
+      ? "rgba(210, 228, 252, 0.78)"
+      : (isOutdoor ? "rgba(218, 236, 255, 0.56)" : "rgba(212, 234, 255, 0.66)");
+    ctx.lineWidth = Math.max(1.1, W * (isStorm ? 0.0028 : 0.0022));
     ctx.lineCap = "round";
 
-    for (const d of drops) {
-      d.y = (d.y + d.spd * dt) % 1;
-      d.x = (d.x - d.spd * 0.16 * dt + 1) % 1;
+    const slant = isStorm ? 0.28 : 0.17;
+    const n = Math.min(drops.length, count);
+    for (let i = 0; i < n; i++) {
+      const d = drops[i];
+      d.y = (d.y + d.spd * speedMul * dt) % 1;
+      d.x = (d.x - d.spd * speedMul * slant * dt + 1) % 1;
       const x1 = rx + d.x * rw;
       const y1 = ry + d.y * rh;
-      const lenPx = d.len * H;
+      const lenPx = d.len * H * (isStorm ? 1.25 : 1);
       ctx.beginPath();
       ctx.moveTo(x1, y1);
-      ctx.lineTo(x1 - lenPx * 0.18, y1 + lenPx);
+      ctx.lineTo(x1 - lenPx * slant, y1 + lenPx);
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  function renderSnow(ctx, flakes, winRect, W, H, tSec, dt) {
+    const rx = normX(winRect.x, W);
+    const ry = normY(winRect.y, H);
+    const rw = (winRect.w * SRC_W / CROP_W) * W;
+    const rh = (winRect.h * SRC_H / CROP_H) * H;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(rx, ry, rw, rh);
+    ctx.clip();
+    ctx.fillStyle = "rgba(248, 252, 255, 0.86)";
+    for (const f of flakes) {
+      f.y = (f.y + f.spd * dt) % 1;
+      const fx = rx + ((f.x + Math.sin(tSec * 1.1 + f.phase) * 0.04 + 1) % 1) * rw;
+      const fy = ry + f.y * rh;
+      ctx.beginPath();
+      ctx.arc(fx, fy, Math.max(1.2, f.r * W), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function renderWindowAtmosphere(ctx, city, preset, W, H, tSec, dt, tw, wKind) {
+    const rx = normX(preset.win.x, W);
+    const ry = normY(preset.win.y, H);
+    const rw = (preset.win.w * SRC_W / CROP_W) * W;
+    const rh = (preset.win.h * SRC_H / CROP_H) * H;
+    const isHeavyCloud = wKind === "overcast" || wKind === "rain" || wKind === "drizzle" || wKind === "storm" || wKind === "fog" || wKind === "snow";
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(rx, ry, rw, rh);
+    ctx.clip();
+
+    // 1. Subtle dusk golden horizon sheen for windows without a dedicated painted dusk keyframe
+    if (preset.skySet && !preset.skySet.dusk && tw.dusk > 0.02) {
+      const dg = ctx.createLinearGradient(0, ry, 0, ry + rh);
+      dg.addColorStop(0, `rgba(116, 98, 168, ${(0.24 * tw.dusk).toFixed(3)})`);
+      dg.addColorStop(0.55, `rgba(244, 146, 102, ${(0.34 * tw.dusk).toFixed(3)})`);
+      dg.addColorStop(1, `rgba(255, 198, 120, ${(0.28 * tw.dusk).toFixed(3)})`);
+      ctx.fillStyle = dg;
+      ctx.fillRect(rx, ry, rw, rh);
+    }
+
+    // 2. Weather sky tone overlay (combines time-of-day brightness + weather mood!)
+    if (wKind === "overcast") {
+      const a = 0.28 + 0.10 * tw.day;
+      ctx.fillStyle = tw.night > 0.5 ? `rgba(26, 34, 48, ${a.toFixed(3)})` : `rgba(148, 162, 178, ${a.toFixed(3)})`;
+      ctx.fillRect(rx, ry, rw, rh);
+    } else if (wKind === "drizzle" || wKind === "rain") {
+      const a = wKind === "rain" ? 0.36 : 0.24;
+      ctx.fillStyle = tw.night > 0.5 ? `rgba(18, 26, 42, ${a.toFixed(3)})` : `rgba(92, 114, 138, ${a.toFixed(3)})`;
+      ctx.fillRect(rx, ry, rw, rh);
+    } else if (wKind === "storm") {
+      ctx.fillStyle = tw.night > 0.5 ? "rgba(14, 20, 34, 0.52)" : "rgba(48, 60, 80, 0.52)";
+      ctx.fillRect(rx, ry, rw, rh);
+      // Occasional distant lightning flash behind window glass
+      const lt = anim.lightning[city];
+      if (tSec >= lt.next) {
+        lt.until = tSec + 0.16;
+        lt.next = tSec + 7.5 + Math.random() * 7.5;
+      }
+      if (tSec < lt.until) {
+        const flashA = Math.sin(((lt.until - tSec) / 0.16) * Math.PI) * 0.62;
+        ctx.fillStyle = `rgba(232, 242, 255, ${flashA.toFixed(3)})`;
+        ctx.fillRect(rx, ry, rw, rh);
+      }
+    } else if (wKind === "fog") {
+      const fogCol = tw.night > 0.5 ? "rgba(130, 148, 172, 0.32)" : "rgba(226, 235, 242, 0.44)";
+      ctx.fillStyle = fogCol;
+      ctx.fillRect(rx, ry, rw, rh);
+      for (let i = 0; i < 3; i++) {
+        const mx = rx + (((tSec * (0.012 + i * 0.005) + i * 0.35) % 1.4) - 0.2) * rw;
+        const my = ry + rh * (0.28 + i * 0.22);
+        const mg = ctx.createRadialGradient(mx, my, 0, mx, my, rw * 0.45);
+        mg.addColorStop(0, tw.night > 0.5 ? "rgba(182, 198, 218, 0.22)" : "rgba(255, 255, 255, 0.34)");
+        mg.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = mg;
+        ctx.fillRect(rx, ry, rw, rh);
+      }
+    } else if (wKind === "snow") {
+      ctx.fillStyle = tw.night > 0.5 ? "rgba(32, 42, 66, 0.28)" : "rgba(206, 220, 236, 0.26)";
+      ctx.fillRect(rx, ry, rw, rh);
+    }
+
+    // 3. Celestial details when sky is visible (clear or partly cloudy)
+    if (!isHeavyCloud) {
+      // Soft sunny daytime warmth glow from upper window corner
+      if (tw.day > 0.25) {
+        const sunX = rx + rw * (city === "hz" ? 0.78 : 0.24);
+        const sunY = ry + rh * 0.16;
+        const sg = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, rw * 0.55);
+        sg.addColorStop(0, `rgba(255, 246, 206, ${(0.34 * tw.day).toFixed(3)})`);
+        sg.addColorStop(1, "rgba(255, 246, 206, 0)");
+        ctx.fillStyle = sg;
+        ctx.fillRect(rx, ry, rw, rh);
+      }
+      // Subtle twinkling stars + crescent moon at night
+      if (tw.night > 0.35) {
+        const starMul = tw.night * (wKind === "partly" ? 0.55 : 0.95);
+        for (const st of anim.stars) {
+          const sx = rx + st.x * rw;
+          const sy = ry + st.y * rh;
+          const a = starMul * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tSec * 2.1 + st.phase)));
+          ctx.fillStyle = `rgba(255, 248, 224, ${a.toFixed(3)})`;
+          ctx.fillRect(sx, sy, Math.max(1.2, st.r * (W / 420)), Math.max(1.2, st.r * (W / 420)));
+        }
+        // Soft glowing crescent moon
+        const mx = rx + rw * (city === "hz" ? 0.80 : 0.22);
+        const my = ry + rh * 0.18;
+        const mr = Math.max(4, rw * 0.036);
+        const mg = ctx.createRadialGradient(mx, my, 0, mx, my, mr * 3.2);
+        mg.addColorStop(0, `rgba(255, 244, 206, ${(0.28 * starMul).toFixed(3)})`);
+        mg.addColorStop(1, "rgba(255, 244, 206, 0)");
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(mx, my, mr * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(255, 246, 214, ${(0.92 * starMul).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(mx, my, mr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 4. Drifting Time-Tinted & Weather-Scaled Clouds behind window mullions
+    if (FX.cloud.loaded) {
+      const cloudCount = wKind === "clear" ? 1 : (wKind === "partly" ? 3 : 4);
+      const baseAlpha = wKind === "clear" ? 0.16 : (wKind === "partly" ? 0.34 : 0.48);
+      for (let i = 0; i < cloudCount; i++) {
+        const prog = ((tSec * (0.014 + i * 0.005) + i * 0.31) % 1.45) - 0.22;
+        const cw = rw * (0.44 - (i % 3) * 0.06);
+        const ch = cw * (FX.cloud.img.height / FX.cloud.img.width);
+        ctx.save();
+        ctx.globalAlpha = baseAlpha * (tw.night > 0.6 ? 0.62 : 1.0);
+        if (wKind === "storm" || wKind === "rain" || wKind === "overcast") {
+          ctx.filter = tw.night > 0.5 ? "brightness(0.45) saturate(0.5)" : "brightness(0.72) saturate(0.4)";
+        } else if (tw.dusk > 0.45) {
+          ctx.filter = "sepia(0.45) saturate(1.4) hue-rotate(-14deg) brightness(0.95)";
+        } else if (tw.night > 0.5) {
+          ctx.filter = "brightness(0.58) hue-rotate(195deg) saturate(0.7)";
+        }
+        ctx.drawImage(FX.cloud.img, rx + prog * rw, ry + rh * (0.08 + (i % 3) * 0.18), cw, ch);
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+
+    // 5. True Window-Occluded Precipitation (strictly BEHIND room walls & curtains!)
+    if (wKind === "drizzle") renderRain(ctx, city === "hz" ? anim.rainHz : anim.rainSg, 14, 0.78, preset.win, W, H, dt, false, false);
+    else if (wKind === "rain") renderRain(ctx, city === "hz" ? anim.rainHz : anim.rainSg, 30, 1.05, preset.win, W, H, dt, false, false);
+    else if (wKind === "storm") renderRain(ctx, city === "hz" ? anim.rainHz : anim.rainSg, 46, 1.32, preset.win, W, H, dt, false, true);
+    else if (wKind === "snow") renderSnow(ctx, city === "hz" ? anim.snowHz : anim.snowSg, preset.win, W, H, tSec, dt);
   }
 
   function renderRoom(city, ctx, canvas, tSec, dt) {
@@ -422,40 +653,52 @@
     const st = store[city];
     const preset = getPreset(city, st.scene, st.state);
     const a = anim[city];
-    const isRaining = store.weather[city].raining;
+    const tw = getSkyTimeWeights(city);
+    const wKind = getEffectiveWeatherKind(city);
 
     ctx.clearRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
-    // Layer 0: Exterior Sky (for indoor scenes with transparent window cutout!)
-    if (preset.sky) {
-      drawCroppedFull(ctx, getSceneImg(preset.sky), W, H);
+    // Layer 0 & 0.5: Exact Zero-Bleed Continuous Time-of-Day Crossfaded Sky + Live Weather
+    if (preset.skySet) {
+      const recNight = getSceneImg(preset.skySet.night);
+      const recDusk = preset.skySet.dusk ? getSceneImg(preset.skySet.dusk) : null;
+      const recDay = getSceneImg(preset.skySet.day);
 
-      // Layer 0.5: Drifting Clouds behind window mullions
-      if (FX.cloud.loaded && !preset.sleep) {
-        const rx = normX(preset.win.x, W);
-        const ry = normY(preset.win.y, H);
-        const rw = (preset.win.w * SRC_W / CROP_W) * W;
-        const rh = (preset.win.h * SRC_H / CROP_H) * H;
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(rx, ry, rw, rh);
-        ctx.clip();
-        ctx.globalAlpha = 0.28;
-        for (let i = 0; i < 2; i++) {
-          const prog = ((tSec * (0.018 + i * 0.008) + i * 0.52) % 1.4) - 0.2;
-          const cw = rw * (0.42 - i * 0.07);
-          const ch = cw * (FX.cloud.img.height / FX.cloud.img.width);
-          ctx.drawImage(FX.cloud.img, rx + prog * rw, ry + rh * (0.14 + i * 0.26), cw, ch);
+      if (recDusk) {
+        if (tw.day > 0) {
+          // Exact Day <-> Dusk blend (zero night bleed!)
+          if (recDusk.loaded) drawCroppedFull(ctx, recDusk, W, H);
+          if (recDay && recDay.loaded) {
+            ctx.save();
+            ctx.globalAlpha = tw.day;
+            drawCroppedFull(ctx, recDay, W, H);
+            ctx.restore();
+          }
+        } else {
+          // Exact Dusk <-> Night blend
+          if (recNight && recNight.loaded) drawCroppedFull(ctx, recNight, W, H);
+          if (recDusk.loaded && tw.dusk > 0.005) {
+            ctx.save();
+            ctx.globalAlpha = tw.dusk;
+            drawCroppedFull(ctx, recDusk, W, H);
+            ctx.restore();
+          }
         }
-        ctx.restore();
+      } else {
+        // Windows with Day + Night keyframes (smooth crossfade + warm dusk horizon shader in Layer 0.5)
+        if (recNight && recNight.loaded) drawCroppedFull(ctx, recNight, W, H);
+        const dayBlend = Math.min(1, tw.day + tw.dusk * 0.55);
+        if (recDay && recDay.loaded && dayBlend > 0.005) {
+          ctx.save();
+          ctx.globalAlpha = dayBlend;
+          drawCroppedFull(ctx, recDay, W, H);
+          ctx.restore();
+        }
       }
 
-      // Layer 0.5b: True Window-Occluded Rain (strictly BEHIND room walls & curtains!)
-      if (isRaining) {
-        renderRain(ctx, city === "hz" ? anim.rainHz : anim.rainSg, preset.win, W, H, dt, false);
-      }
+      renderWindowAtmosphere(ctx, city, preset, W, H, tSec, dt, tw, wKind);
     }
 
     // Layer 1: Main Room & Character Art (with Throw / Happy reaction swaps!)
@@ -469,6 +712,22 @@
       if (r && r.loaded) artName = preset.file + "_happy";
     }
     drawCroppedFull(ctx, getSceneImg(artName), W, H);
+
+    // Outdoor scene atmospheric time-of-day glaze & live weather overlay
+    if (preset.outdoor) {
+      ctx.save();
+      if (tw.night > 0.15) {
+        ctx.fillStyle = `rgba(18, 28, 56, ${(0.34 * tw.night).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      } else if (tw.dusk > 0.15) {
+        ctx.fillStyle = `rgba(244, 152, 92, ${(0.16 * tw.dusk).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (wKind === "overcast") { ctx.fillStyle = "rgba(120, 134, 150, 0.22)"; ctx.fillRect(0, 0, W, H); }
+      else if (wKind === "fog") { ctx.fillStyle = "rgba(215, 225, 236, 0.34)"; ctx.fillRect(0, 0, W, H); }
+      else if (wKind === "storm") { ctx.fillStyle = "rgba(32, 42, 62, 0.36)"; ctx.fillRect(0, 0, W, H); }
+      ctx.restore();
+    }
 
     // Layer 1.5a: Pixel-Locked Organic Eye Blink (disabled during Sleep & reactions)
     if (preset.blink && !preset.sleep && a.pose === "base") {
@@ -560,9 +819,12 @@
       ctx.restore();
     }
 
-    // Layer 1.5f: Foreground Outdoor Rain
-    if (preset.outdoor && isRaining) {
-      renderRain(ctx, city === "hz" ? anim.rainHz : anim.rainSg, FULL_WIN, W, H, dt, true);
+    // Layer 1.5f: Foreground Outdoor Weather (Rain / Snow / Storm)
+    if (preset.outdoor) {
+      if (wKind === "drizzle") renderRain(ctx, city === "hz" ? anim.rainHz : anim.rainSg, 16, 0.80, FULL_WIN, W, H, dt, true, false);
+      else if (wKind === "rain") renderRain(ctx, city === "hz" ? anim.rainHz : anim.rainSg, 30, 1.05, FULL_WIN, W, H, dt, true, false);
+      else if (wKind === "storm") renderRain(ctx, city === "hz" ? anim.rainHz : anim.rainSg, 44, 1.32, FULL_WIN, W, H, dt, true, true);
+      else if (wKind === "snow") renderSnow(ctx, city === "hz" ? anim.snowHz : anim.snowSg, FULL_WIN, W, H, tSec, dt);
     }
 
     // Layer 2: Floating Heart Speech Bubble when poked / receiving plane
@@ -1228,21 +1490,47 @@
     });
   });
 
-  // ===== Live Open-Meteo Weather for HZ & SG =====
+  // ===== Live Open-Meteo Weather + Astronomical Sunrise/Sunset for HZ & SG =====
+  function parseIsoHour(isoStr, fallbackH) {
+    if (!isoStr || typeof isoStr !== "string") return fallbackH;
+    const m = isoStr.match(/T(\d{2}):(\d{2})/);
+    if (!m) return fallbackH;
+    return Number(m[1]) + Number(m[2]) / 60;
+  }
+
+  function classifyWeather(code, cloudCover) {
+    if (code >= 95) return { kind: "storm", raining: true, icon: "⛈️" };
+    if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) return { kind: "snow", raining: false, icon: "❄️" };
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { kind: "rain", raining: true, icon: "🌧️" };
+    if (code >= 51 && code <= 57) return { kind: "drizzle", raining: true, icon: "🌦️" };
+    if (code === 45 || code === 48) return { kind: "fog", raining: false, icon: "🌫️" };
+    if (code === 3 || cloudCover >= 82) return { kind: "overcast", raining: false, icon: "☁️" };
+    if (code === 1 || code === 2 || cloudCover >= 30) return { kind: "partly", raining: false, icon: "🌤️" };
+    return { kind: "clear", raining: false, icon: "☀️" };
+  }
+
   async function fetchCityWeather(city, lat, lon) {
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`;
+      const tz = city === "hz" ? "Asia%2FShanghai" : "Asia%2FSingapore";
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,cloud_cover&daily=sunrise,sunset&timezone=${tz}&forecast_days=1`;
       const res = await fetch(url);
       if (!res.ok) return;
       const data = await res.json();
       const cur = data.current || {};
+      const daily = data.daily || {};
       const code = Number(cur.weather_code ?? 0);
-      const raining = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
-      const icon = code === 0 ? "☀️" : code <= 2 ? "🌤️" : code === 3 ? "☁️" : (code === 45 || code === 48) ? "🌫️" : code >= 95 ? "⛈️" : raining ? "🌧️" : (code >= 71 && code <= 86) ? "❄️" : "🌤️";
+      const cloudCover = Number(cur.cloud_cover ?? 25);
+      const meta = classifyWeather(code, cloudCover);
+      const fallbackSr = city === "hz" ? 6.85 : 7.05;
+      const fallbackSs = city === "hz" ? 17.15 : 19.05;
       store.weather[city] = {
         temp: cur.temperature_2m != null ? Math.round(Number(cur.temperature_2m)) : null,
-        raining,
-        icon,
+        raining: meta.raining,
+        kind: meta.kind,
+        cloudCover,
+        icon: meta.icon,
+        sunriseH: parseIsoHour(daily.sunrise && daily.sunrise[0], fallbackSr),
+        sunsetH: parseIsoHour(daily.sunset && daily.sunset[0], fallbackSs),
       };
       updateHudUI();
     } catch (_) {}
