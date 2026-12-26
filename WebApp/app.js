@@ -44,6 +44,29 @@
     "同在 UTC+8 的这一分钟，全世界只有我们的小窝在发光 🌟",
   ];
 
+  // 6 Mood Expressions for Couple Mood Calendar
+  const MOODS = [
+    { key: "ecstatic", emoji: "🤩", label: "相当开心" },
+    { key: "happy",    emoji: "😊", label: "愉悦" },
+    { key: "gloomy",   emoji: "😒", label: "郁闷" },
+    { key: "painful",  emoji: "😖", label: "非常痛苦" },
+    { key: "sad",      emoji: "😢", label: "伤心" },
+    { key: "tired",    emoji: "🥱", label: "劳累" },
+  ];
+  const MOOD_MAP = Object.fromEntries(MOODS.map((m) => [m.key, m]));
+
+  // Fix iOS Standalone PWA bottom solid-gap bug (WebKit black-translucent 100dvh drops top status-bar height!)
+  function syncTrueViewportHeight() {
+    const isStandalone = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+    let h = window.innerHeight;
+    if (isStandalone && window.innerWidth < window.innerHeight && window.screen && window.screen.height) {
+      const diff = window.screen.height - window.innerHeight;
+      if (diff >= 18 && diff <= 110) h = window.screen.height;
+    }
+    document.documentElement.style.setProperty("--app-h", h + "px");
+  }
+  syncTrueViewportHeight();
+
   // Exact scene/state schema matching Cloudflare KV (100% compatible with existing room data)
   const CITY_CONFIG = {
     hz: {
@@ -191,6 +214,7 @@
     anniversary: safeParse(localStorage.getItem("dc_anniversary"), { startDate: "", nextMeetDate: "", custom1314Msg: "" }),
     dailyQuestion: safeParse(localStorage.getItem("dc_daily_q"), null),
     dailyStats: safeParse(localStorage.getItem("dc_daily_stats"), null),
+    moodCalendar: safeParse(localStorage.getItem("bh_mood_calendar"), {}),
     note: safeParse(localStorage.getItem("bh_note_obj"), { text: "", from: "", ts: 0 }),
     lastSeenPlaneId: Number(localStorage.getItem("dc_last_plane_id") || "0"),
     lastSeenPokeId: Number(localStorage.getItem("dc_last_poke_id") || "0"),
@@ -339,11 +363,12 @@
     syncCanvasSize(canvasHz, cardW, cardH);
     syncCanvasSize(canvasSg, cardW, cardH);
     syncCanvasSize(canvasFx, sr.width, sr.height);
-    syncCanvasSize(canvasAmb, window.innerWidth, window.innerHeight);
+    const ambH = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--app-h"), 10) || window.innerHeight;
+    syncCanvasSize(canvasAmb, window.innerWidth, ambH);
   }
 
-  window.addEventListener("resize", layoutStage);
-  window.addEventListener("orientationchange", () => setTimeout(layoutStage, 120));
+  window.addEventListener("resize", () => { syncTrueViewportHeight(); layoutStage(); });
+  window.addEventListener("orientationchange", () => setTimeout(() => { syncTrueViewportHeight(); layoutStage(); }, 120));
   if (typeof ResizeObserver !== "undefined") {
     new ResizeObserver(layoutStage).observe(stageEl);
   }
@@ -884,10 +909,16 @@
       targetChip.classList.remove("hidden");
     }
 
-    // Bottom dock plane button
+    // Bottom dock plane button & calendar mood dot
     const planeBtn = document.getElementById("btn-send-plane");
     planeBtn.classList.toggle("to-hz", !isHz);
     document.getElementById("plane-btn-label").textContent = isHz ? "给新加坡" : "给杭州";
+
+    const todayStr = getUtc8Parts().dateStr;
+    const todayRec = store.moodCalendar && store.moodCalendar[todayStr];
+    const hasMyTodayMood = Boolean(todayRec && todayRec[store.role]);
+    const calDot = document.getElementById("dock-mood-dot");
+    if (calDot) calDot.classList.toggle("hidden", hasMyTodayMood);
 
     updateLovePillAndCountdowns();
   }
@@ -1050,6 +1081,140 @@
       : "🟡 正在连接双城同步服务...";
   }
 
+  // ===== Couple Mood Calendar =====
+  const calState = {
+    year: new Date(Date.now() + 8 * 3600 * 1000).getUTCFullYear(),
+    month: new Date(Date.now() + 8 * 3600 * 1000).getUTCMonth(), // 0-based
+    selectedDate: getUtc8Parts().dateStr,
+    filter: "both", // "both" | "hz" | "sg"
+  };
+
+  function pad2(n) { return String(n).padStart(2, "0"); }
+
+  function renderCalendarSheet() {
+    const todayStr = getUtc8Parts().dateStr;
+    document.getElementById("cal-month-title").textContent = `${calState.year}年${calState.month + 1}月`;
+
+    document.querySelectorAll(".cal-filter-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.filter === calState.filter);
+    });
+
+    const firstDow = new Date(Date.UTC(calState.year, calState.month, 1)).getUTCDay();
+    const daysInMonth = new Date(Date.UTC(calState.year, calState.month + 1, 0)).getUTCDate();
+    const gridEl = document.getElementById("cal-grid");
+    gridEl.innerHTML = "";
+
+    for (let i = 0; i < firstDow; i++) {
+      const blank = document.createElement("div");
+      blank.className = "cal-cell empty";
+      gridEl.appendChild(blank);
+    }
+
+    const monthCounts = {};
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${calState.year}-${pad2(calState.month + 1)}-${pad2(d)}`;
+      const rec = (store.moodCalendar && store.moodCalendar[dateStr]) || {};
+      const hzM = rec.hz && MOOD_MAP[rec.hz] ? MOOD_MAP[rec.hz] : null;
+      const sgM = rec.sg && MOOD_MAP[rec.sg] ? MOOD_MAP[rec.sg] : null;
+
+      if (calState.filter === "both") {
+        if (hzM) monthCounts[hzM.key] = (monthCounts[hzM.key] || 0) + 1;
+        if (sgM) monthCounts[sgM.key] = (monthCounts[sgM.key] || 0) + 1;
+      } else if (calState.filter === "hz" && hzM) {
+        monthCounts[hzM.key] = (monthCounts[hzM.key] || 0) + 1;
+      } else if (calState.filter === "sg" && sgM) {
+        monthCounts[sgM.key] = (monthCounts[sgM.key] || 0) + 1;
+      }
+
+      const cell = document.createElement("button");
+      cell.type = "button";
+      const isToday = dateStr === todayStr;
+      const isSelected = dateStr === calState.selectedDate;
+      const isFuture = dateStr > todayStr;
+      cell.className = "cal-cell"
+        + (isToday ? " is-today" : "")
+        + (isSelected ? " is-selected" : "")
+        + (isFuture ? " future" : "");
+
+      let badgesHtml = "";
+      if (calState.filter === "hz") {
+        badgesHtml = hzM ? `<span class="cal-mood-single">${hzM.emoji}</span>` : (isToday ? `<span class="cal-today-tag">今</span>` : "");
+      } else if (calState.filter === "sg") {
+        badgesHtml = sgM ? `<span class="cal-mood-single">${sgM.emoji}</span>` : (isToday ? `<span class="cal-today-tag">今</span>` : "");
+      } else {
+        if (hzM && sgM) {
+          badgesHtml = `<span class="cal-mood-pair"><span>${hzM.emoji}</span><span>${sgM.emoji}</span></span>`;
+        } else if (hzM || sgM) {
+          badgesHtml = `<span class="cal-mood-single">${(hzM || sgM).emoji}</span>`;
+        } else if (isToday) {
+          badgesHtml = `<span class="cal-today-tag">今</span>`;
+        }
+      }
+
+      cell.innerHTML = `<span class="cal-day-num">${d}</span><span class="cal-mood-badges">${badgesHtml}</span>`;
+      cell.addEventListener("click", () => {
+        calState.selectedDate = dateStr;
+        renderCalendarSheet();
+      });
+      gridEl.appendChild(cell);
+    }
+
+    // Selected Day Detail + Today's 6-Mood Picker
+    const sel = calState.selectedDate;
+    const isSelToday = sel === todayStr;
+    const selRec = (store.moodCalendar && store.moodCalendar[sel]) || {};
+    const hzSel = selRec.hz && MOOD_MAP[selRec.hz] ? MOOD_MAP[selRec.hz] : null;
+    const sgSel = selRec.sg && MOOD_MAP[selRec.sg] ? MOOD_MAP[selRec.sg] : null;
+
+    const [sy, sm, sd] = sel.split("-").map(Number);
+    document.getElementById("cal-picker-title").textContent = isSelToday
+      ? `今天（${sm}月${sd}日）· 选择${CITY_CONFIG[store.role].name}的心情`
+      : `${sy}年${sm}月${sd}日 的双城心情`;
+    document.getElementById("cal-jump-today").classList.toggle("hidden", isSelToday);
+
+    document.getElementById("cal-day-summary").innerHTML =
+      `<div class="cal-person-pill cal-person-hz"><span class="cal-person-city">杭州</span><span>${hzSel ? `${hzSel.emoji} ${hzSel.label}` : "未记录"}</span></div>` +
+      `<div class="cal-person-pill cal-person-sg"><span class="cal-person-city">新加坡</span><span>${sgSel ? `${sgSel.emoji} ${sgSel.label}` : "未记录"}</span></div>`;
+
+    const moodGrid = document.getElementById("mood-grid");
+    moodGrid.innerHTML = "";
+    if (isSelToday) {
+      moodGrid.classList.remove("hidden");
+      const myCurMood = selRec[store.role] || "";
+      MOODS.forEach((m) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mood-btn" + (myCurMood === m.key ? " active" : "");
+        btn.innerHTML = `<span class="mood-btn-emoji">${m.emoji}</span><span class="mood-btn-label">${m.label}</span>`;
+        btn.addEventListener("click", () => selectTodayMood(m.key));
+        moodGrid.appendChild(btn);
+      });
+    } else {
+      moodGrid.classList.add("hidden");
+    }
+
+    // Monthly Summary Strip
+    const statsEl = document.getElementById("cal-month-stats");
+    const chips = MOODS.filter((m) => monthCounts[m.key]).map((m) => `<span class="cal-stat-chip">${m.emoji} ${m.label} ×${monthCounts[m.key]}</span>`);
+    statsEl.innerHTML = chips.length
+      ? chips.join("")
+      : `<span>本月还没有心情记录，点今天日期记下第一个吧 ✨</span>`;
+  }
+
+  async function selectTodayMood(moodKey) {
+    const todayStr = getUtc8Parts().dateStr;
+    store.moodCalendar = store.moodCalendar || {};
+    const entry = Object.assign({ hz: "", sg: "" }, store.moodCalendar[todayStr] || {});
+    entry[store.role] = moodKey;
+    store.moodCalendar[todayStr] = entry;
+    localStorage.setItem("bh_mood_calendar", JSON.stringify(store.moodCalendar));
+    renderCalendarSheet();
+    updateHudUI();
+    const m = MOOD_MAP[moodKey];
+    if (m) showToast(`${m.emoji} 已标记今天心情：${m.label}`);
+    await pushPatchToWorker({ mood: { date: todayStr, mood: moodKey } });
+  }
+
   // ===== Modals =====
   function openModal(id) {
     closeAllModals();
@@ -1152,6 +1317,11 @@
       store.dailyStats = data.dailyStats;
       localStorage.setItem("dc_daily_stats", JSON.stringify(store.dailyStats));
     }
+    if (data.moodCalendar && typeof data.moodCalendar === "object") {
+      store.moodCalendar = data.moodCalendar;
+      localStorage.setItem("bh_mood_calendar", JSON.stringify(store.moodCalendar));
+      if (document.getElementById("calendar-modal").classList.contains("open")) renderCalendarSheet();
+    }
 
     const partner = store.role === "hz" ? "sg" : "hz";
     const pData = data[partner];
@@ -1235,6 +1405,7 @@
       const u = new URL(rawUrl || window.location.href);
       if (u.searchParams.get("trigger") === "1314") setTimeout(() => trigger1314Celebration(true), 350);
       else if (u.searchParams.get("open") === "daily") setTimeout(() => { renderDailyQuestionUI(); openModal("daily-modal"); }, 350);
+      else if (u.searchParams.get("open") === "calendar") setTimeout(() => { openCalendarToToday(); }, 350);
     } catch (_) {}
   }
 
@@ -1256,6 +1427,42 @@
   document.getElementById("btn-open-scene").addEventListener("click", () => {
     renderSceneSheet();
     openModal("scene-modal");
+  });
+
+  function openCalendarToToday() {
+    const t = getUtc8Parts();
+    const [y, m] = t.dateStr.split("-").map(Number);
+    calState.year = y;
+    calState.month = m - 1;
+    calState.selectedDate = t.dateStr;
+    renderCalendarSheet();
+    openModal("calendar-modal");
+  }
+
+  document.getElementById("btn-open-calendar").addEventListener("click", openCalendarToToday);
+  document.getElementById("cal-jump-today").addEventListener("click", () => {
+    const t = getUtc8Parts();
+    const [y, m] = t.dateStr.split("-").map(Number);
+    calState.year = y;
+    calState.month = m - 1;
+    calState.selectedDate = t.dateStr;
+    renderCalendarSheet();
+  });
+  document.getElementById("cal-prev-month").addEventListener("click", () => {
+    calState.month -= 1;
+    if (calState.month < 0) { calState.month = 11; calState.year -= 1; }
+    renderCalendarSheet();
+  });
+  document.getElementById("cal-next-month").addEventListener("click", () => {
+    calState.month += 1;
+    if (calState.month > 11) { calState.month = 0; calState.year += 1; }
+    renderCalendarSheet();
+  });
+  document.querySelectorAll(".cal-filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      calState.filter = btn.dataset.filter || "both";
+      renderCalendarSheet();
+    });
   });
 
   document.getElementById("btn-send-plane").addEventListener("click", () => {

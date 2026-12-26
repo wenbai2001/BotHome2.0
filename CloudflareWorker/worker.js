@@ -95,6 +95,15 @@ function sanitizeRoomId(raw) {
   return clean || "default";
 }
 
+const MOOD_META = {
+  ecstatic: { emoji: "🤩", label: "相当开心", care: "分享一份今日份的超级好心情给你 ✨" },
+  happy:    { emoji: "😊", label: "愉悦",     care: "今天心情不错，快点开小窝一起开心~" },
+  gloomy:   { emoji: "😒", label: "郁闷",     care: "有点小郁闷，快去发架纸飞机哄哄 TA ✈️" },
+  painful:  { emoji: "😖", label: "非常痛苦", care: "TA 今天很难受，快去戳一戳抱抱 TA 💕" },
+  sad:      { emoji: "😢", label: "伤心",     care: "TA 有点难过，快给 TA 贴一张暖心便利贴吧 💌" },
+  tired:    { emoji: "🥱", label: "劳累",     care: "辛苦一天啦，提醒 TA 早点休息别太累 🌙" },
+};
+
 function defaultDailyStats(dateStr) {
   return { date: dateStr, planeCount: 0, pokeCount: 0, hzPlanes: 0, sgPlanes: 0, hzPokes: 0, sgPokes: 0 };
 }
@@ -110,6 +119,7 @@ function defaultRoomState(today) {
     anniversary: { startDate: "", nextMeetDate: "", custom1314Msg: "" },
     dailyStats: defaultDailyStats(today.dateStr),
     dailyQuestion: { date: today.dateStr, questionIndex: qIdx, hzAnswer: "", sgAnswer: "", history: [] },
+    moodCalendar: {},
     subscriptions: { hz: null, sg: null },
   };
 }
@@ -138,6 +148,9 @@ function ensureDailyRecordsCurrent(room, today) {
   if (!room.dailyStats || room.dailyStats.date !== today.dateStr) {
     room.dailyStats = defaultDailyStats(today.dateStr);
   }
+  if (!room.moodCalendar || typeof room.moodCalendar !== "object") {
+    room.moodCalendar = {};
+  }
 }
 
 function stripPrivateForClient(room) {
@@ -150,6 +163,7 @@ function stripPrivateForClient(room) {
     anniversary: room.anniversary,
     dailyStats: room.dailyStats,
     dailyQuestion: room.dailyQuestion,
+    moodCalendar: room.moodCalendar || {},
     pushStatus: {
       hz: Boolean(room.subscriptions?.hz?.endpoint),
       sg: Boolean(room.subscriptions?.sg?.endpoint),
@@ -560,6 +574,32 @@ export default {
           tag: "bothome-daily",
           url: "./?open=daily",
         });
+      }
+
+      if (patch.mood && typeof patch.mood === "object") {
+        const mDate = String(patch.mood.date || today.dateStr).slice(0, 10);
+        const mKey = String(patch.mood.mood || "").trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(mDate) && (mKey === "" || MOOD_META[mKey])) {
+          room.moodCalendar = room.moodCalendar || {};
+          const entry = Object.assign({ hz: "", sg: "" }, room.moodCalendar[mDate] || {});
+          entry[role] = mKey;
+          if (!entry.hz && !entry.sg) delete room.moodCalendar[mDate];
+          else room.moodCalendar[mDate] = entry;
+          // Prune beyond 400 days to keep KV compact
+          const keys = Object.keys(room.moodCalendar).sort();
+          if (keys.length > 400) {
+            for (const oldK of keys.slice(0, keys.length - 400)) delete room.moodCalendar[oldK];
+          }
+          if (mKey && MOOD_META[mKey]) {
+            const meta = MOOD_META[mKey];
+            pushQueue.push({
+              title: `${meta.emoji} ${fromName}记录了今日心情：${meta.label}`,
+              body: meta.care,
+              tag: `bothome-mood-${role}-${mDate}`,
+              url: "./?open=calendar",
+            });
+          }
+        }
       }
 
       await env.DUALCITY_KV.put(`room:${roomId}`, JSON.stringify(room));

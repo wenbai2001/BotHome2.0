@@ -108,6 +108,17 @@
           <span class="dock-label">场景</span>
         </button>
 
+        <button class="dock-btn" id="btn-open-calendar" type="button">
+          <span class="dock-icon dock-cal-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4.5" width="18" height="16.5" rx="3"/>
+              <path d="M8 2.5v4M16 2.5v4M3 9.5h18"/>
+            </svg>
+            <span class="dock-mood-dot hidden" id="dock-mood-dot"></span>
+          </span>
+          <span class="dock-label">日历</span>
+        </button>
+
         <button class="dock-btn dock-btn-primary" id="btn-send-plane" type="button">
           <span class="dock-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -288,7 +299,56 @@
     </div>
   </div>
 
-  <!-- 5. 13:14 Fullscreen Celebration Overlay -->
+  <!-- 5. Couple Mood Calendar Bottom Sheet -->
+  <div class="sheet-backdrop" id="calendar-modal">
+    <div class="ios-sheet cal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title">📅 双城心情日历</div>
+          <div class="sheet-sub" id="cal-sub-hint">点击今天的日期格，标记今天的心情表情</div>
+        </div>
+        <button class="sheet-close" data-close="calendar-modal" type="button" aria-label="关闭">&times;</button>
+      </div>
+
+      <!-- Month Navigation & View Filter -->
+      <div class="cal-toolbar">
+        <div class="cal-month-nav">
+          <button class="cal-nav-btn" id="cal-prev-month" type="button" aria-label="上个月">‹</button>
+          <div class="cal-month-title" id="cal-month-title">2026年12月</div>
+          <button class="cal-nav-btn" id="cal-next-month" type="button" aria-label="下个月">›</button>
+        </div>
+        <div class="cal-filter-pills" id="cal-filter-pills">
+          <button class="cal-filter-btn active" data-filter="both" type="button">双人</button>
+          <button class="cal-filter-btn" data-filter="hz" type="button">杭州</button>
+          <button class="cal-filter-btn" data-filter="sg" type="button">新加坡</button>
+        </div>
+      </div>
+
+      <!-- Weekday Headers -->
+      <div class="cal-weekdays">
+        <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+      </div>
+
+      <!-- Days Grid -->
+      <div class="cal-grid" id="cal-grid"></div>
+
+      <!-- Selected Day Detail / Today's 6-Mood Picker -->
+      <div class="cal-picker-card" id="cal-picker-card">
+        <div class="cal-picker-head">
+          <div class="cal-picker-title" id="cal-picker-title">今天的心情</div>
+          <button class="cal-today-jump hidden" id="cal-jump-today" type="button">回到今天</button>
+        </div>
+        <div class="cal-day-summary" id="cal-day-summary"></div>
+        <div class="mood-grid" id="mood-grid"></div>
+      </div>
+
+      <!-- Monthly Mood Stats Bar -->
+      <div class="cal-month-stats" id="cal-month-stats"></div>
+    </div>
+  </div>
+
+  <!-- 6. 13:14 Fullscreen Celebration Overlay -->
   <div class="sheet-backdrop center-modal" id="celebration-1314">
     <div class="c1314-card">
       <div class="c1314-time">13:14</div>
