@@ -1,4 +1,4 @@
-const CACHE_NAME = "BotHome-WebApp-3.1.0";
+const CACHE_NAME = "BotHome-WebApp-3.1.1";
 
 self.addEventListener("install", () => {
   self.skipWaiting();

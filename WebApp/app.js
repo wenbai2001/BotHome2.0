@@ -1081,12 +1081,11 @@
       : "🟡 正在连接双城同步服务...";
   }
 
-  // ===== Couple Mood Calendar =====
+  // ===== Unified Couple Mood Calendar =====
   const calState = {
     year: new Date(Date.now() + 8 * 3600 * 1000).getUTCFullYear(),
     month: new Date(Date.now() + 8 * 3600 * 1000).getUTCMonth(), // 0-based
     selectedDate: getUtc8Parts().dateStr,
-    filter: "both", // "both" | "hz" | "sg"
   };
 
   function pad2(n) { return String(n).padStart(2, "0"); }
@@ -1094,10 +1093,6 @@
   function renderCalendarSheet() {
     const todayStr = getUtc8Parts().dateStr;
     document.getElementById("cal-month-title").textContent = `${calState.year}年${calState.month + 1}月`;
-
-    document.querySelectorAll(".cal-filter-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.filter === calState.filter);
-    });
 
     const firstDow = new Date(Date.UTC(calState.year, calState.month, 1)).getUTCDay();
     const daysInMonth = new Date(Date.UTC(calState.year, calState.month + 1, 0)).getUTCDate();
@@ -1117,14 +1112,8 @@
       const hzM = rec.hz && MOOD_MAP[rec.hz] ? MOOD_MAP[rec.hz] : null;
       const sgM = rec.sg && MOOD_MAP[rec.sg] ? MOOD_MAP[rec.sg] : null;
 
-      if (calState.filter === "both") {
-        if (hzM) monthCounts[hzM.key] = (monthCounts[hzM.key] || 0) + 1;
-        if (sgM) monthCounts[sgM.key] = (monthCounts[sgM.key] || 0) + 1;
-      } else if (calState.filter === "hz" && hzM) {
-        monthCounts[hzM.key] = (monthCounts[hzM.key] || 0) + 1;
-      } else if (calState.filter === "sg" && sgM) {
-        monthCounts[sgM.key] = (monthCounts[sgM.key] || 0) + 1;
-      }
+      if (hzM) monthCounts[hzM.key] = (monthCounts[hzM.key] || 0) + 1;
+      if (sgM) monthCounts[sgM.key] = (monthCounts[sgM.key] || 0) + 1;
 
       const cell = document.createElement("button");
       cell.type = "button";
@@ -1137,18 +1126,16 @@
         + (isFuture ? " future" : "");
 
       let badgesHtml = "";
-      if (calState.filter === "hz") {
-        badgesHtml = hzM ? `<span class="cal-mood-single">${hzM.emoji}</span>` : (isToday ? `<span class="cal-today-tag">今</span>` : "");
-      } else if (calState.filter === "sg") {
-        badgesHtml = sgM ? `<span class="cal-mood-single">${sgM.emoji}</span>` : (isToday ? `<span class="cal-today-tag">今</span>` : "");
-      } else {
-        if (hzM && sgM) {
-          badgesHtml = `<span class="cal-mood-pair"><span>${hzM.emoji}</span><span>${sgM.emoji}</span></span>`;
-        } else if (hzM || sgM) {
-          badgesHtml = `<span class="cal-mood-single">${(hzM || sgM).emoji}</span>`;
-        } else if (isToday) {
-          badgesHtml = `<span class="cal-today-tag">今</span>`;
-        }
+      if (hzM || sgM) {
+        const hzSlot = hzM
+          ? `<span class="cal-slot"><span class="cal-slot-emoji">${hzM.emoji}</span><span class="cal-slot-bar hz"></span></span>`
+          : `<span class="cal-slot"><span class="cal-slot-empty"></span></span>`;
+        const sgSlot = sgM
+          ? `<span class="cal-slot"><span class="cal-slot-emoji">${sgM.emoji}</span><span class="cal-slot-bar sg"></span></span>`
+          : `<span class="cal-slot"><span class="cal-slot-empty"></span></span>`;
+        badgesHtml = `<span class="cal-mood-pair">${hzSlot}${sgSlot}</span>`;
+      } else if (isToday) {
+        badgesHtml = `<span class="cal-today-tag">今</span>`;
       }
 
       cell.innerHTML = `<span class="cal-day-num">${d}</span><span class="cal-mood-badges">${badgesHtml}</span>`;
@@ -1457,12 +1444,6 @@
     calState.month += 1;
     if (calState.month > 11) { calState.month = 0; calState.year += 1; }
     renderCalendarSheet();
-  });
-  document.querySelectorAll(".cal-filter-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      calState.filter = btn.dataset.filter || "both";
-      renderCalendarSheet();
-    });
   });
 
   document.getElementById("btn-send-plane").addEventListener("click", () => {

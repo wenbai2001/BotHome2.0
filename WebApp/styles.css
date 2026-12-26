@@ -1151,32 +1151,33 @@ body {
   color: var(--ink);
 }
 
-.cal-filter-pills {
+.cal-legend {
   display: inline-flex;
-  padding: 3px;
-  border-radius: 12px;
-  background: rgba(138, 98, 74, 0.12);
-  gap: 2px;
-}
-
-.cal-filter-btn {
-  padding: 5px 9px;
-  border: none;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--ink-sub);
-  font-family: inherit;
-  font-size: 11.5px;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(138, 98, 74, 0.10);
+  font-size: 11px;
   font-weight: 700;
-  cursor: pointer;
-  transition: all 0.16s ease;
+  color: var(--ink-sub);
 }
 
-.cal-filter-btn.active {
-  background: #fffdf9;
-  color: var(--ink);
-  box-shadow: 0 2px 6px rgba(56, 30, 16, 0.12);
+.cal-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
+
+.cal-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.dot-hz { background: var(--coral); }
+.dot-sg { background: var(--sage); }
 
 .cal-weekdays {
   display: grid;
@@ -1241,33 +1242,51 @@ body {
 }
 
 .cal-mood-badges {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  min-height: 20px;
-  flex-wrap: nowrap;
-}
-
-.cal-mood-single {
-  font-size: 16px;
-  line-height: 1;
+  min-height: 22px;
 }
 
 .cal-mood-pair {
-  display: inline-flex;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  gap: 1px;
-  font-size: 13px;
+  justify-items: center;
+  padding: 0 1px;
+}
+
+.cal-slot {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   line-height: 1;
 }
 
-.cal-mood-dot-hz, .cal-mood-dot-sg {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.cal-slot-emoji {
+  font-size: 13.5px;
+  line-height: 1.05;
 }
+
+.cal-slot-empty {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(168, 134, 110, 0.30);
+}
+
+.cal-slot-bar {
+  width: 9px;
+  height: 2px;
+  border-radius: 99px;
+  margin-top: 2px;
+}
+
+.cal-slot-bar.hz { background: rgba(228, 120, 97, 0.85); }
+.cal-slot-bar.sg { background: rgba(88, 160, 141, 0.85); }
 
 .cal-today-tag {
   font-size: 9px;
