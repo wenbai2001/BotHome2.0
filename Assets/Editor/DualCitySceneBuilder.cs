@@ -22,8 +22,19 @@ namespace DualCity.Editor
         private const string PixelDir = "Assets/PixelArt";
         private const string ScenesArtDir = "Assets/PixelArt/Scenes";
         private const string BlinksArtDir = "Assets/PixelArt/Blinks";
+        private const string ChineseFontPath = "Assets/Fonts/BotHomeCN.ttf";
         private const float UiPPU = 16f;
-        private const float ScenePPU = 960f / (360f / 26f); // 960x720 -> exact 13.846 x 10.385 world units (zero layout shift!)
+        private const float BadgePPU = 54f;
+        private const float ScenePPU = 960f / (360f / 26f); // 960x720 -> 13.846 x 10.385 world units
+
+        // Warm Cozy Cream & Espresso Wood Palette (ZERO cold dark purple!)
+        private static readonly Color WarmBgEspresso = new Color(0.141f, 0.106f, 0.090f, 1f);  // #241b17
+        private static readonly Color WarmCardCream  = new Color(1.000f, 0.969f, 0.925f, 0.96f); // #fff7ec
+        private static readonly Color WarmInkCocoa   = new Color(0.300f, 0.205f, 0.160f, 1f);  // #4c3429
+        private static readonly Color WarmSubText    = new Color(0.560f, 0.370f, 0.290f, 1f);  // #8f5e4a
+        private static readonly Color WarmCoralHz    = new Color(0.902f, 0.490f, 0.400f, 1f);  // #e67d66
+        private static readonly Color WarmSageSg     = new Color(0.369f, 0.659f, 0.580f, 1f);  // #5ea894
+        private static readonly Color WarmCaramelBtn = new Color(0.750f, 0.560f, 0.430f, 1f);
 
         [MenuItem("BotHome2.0/1. Rebuild 2D Pixel Shell Scene & Settings")]
         public static void RebuildAll()
@@ -33,7 +44,7 @@ namespace DualCity.Editor
             BuildLoFiPixelScene();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[BotHome2.0] v1.0.0 Crisp HD + Micro-Animations + 13:14 + Alarm + DailyQ + Sync Scene rebuilt!");
+            Debug.Log("[BotHome2.0] v2.0.0 Warm Cozy Chinese UI + Sleep Scenes + Counters rebuilt!");
         }
 
         [MenuItem("BotHome2.0/2. Build iPhone WebGL")]
@@ -41,13 +52,13 @@ namespace DualCity.Editor
         {
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
             {
-                Debug.LogError("[DualCity] Web Build Support (WebGL) module is not installed locally. Use GitHub Actions workflow instead!");
+                Debug.LogError("[BotHome2.0] Web Build Support (WebGL) module is not installed locally. Use GitHub Actions workflow instead!");
                 return;
             }
 
             ConfigureProjectSettings();
             ConfigurePixelArtImporters();
-            if (!File.Exists(ScenePath)) BuildLoFiPixelScene();
+            BuildLoFiPixelScene();
 
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL);
             EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.ASTC;
@@ -66,12 +77,12 @@ namespace DualCity.Editor
             var report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
             {
-                Debug.LogError($"[DualCity] WebGL build failed: {report.summary.result}");
+                Debug.LogError($"[BotHome2.0] WebGL build failed: {report.summary.result}");
                 return;
             }
 
             CopyCloudflareHeaders(outputDir);
-            Debug.Log($"[DualCity] WebGL iPhone PWA build succeeded -> {outputDir}");
+            Debug.Log($"[BotHome2.0] WebGL build succeeded -> {outputDir}");
         }
 
         public static void BuildWebGLForCI()
@@ -80,7 +91,7 @@ namespace DualCity.Editor
             {
                 ConfigureProjectSettings();
                 ConfigurePixelArtImporters();
-                if (!File.Exists(ScenePath)) BuildLoFiPixelScene();
+                BuildLoFiPixelScene();
 
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL);
                 EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.ASTC;
@@ -100,17 +111,17 @@ namespace DualCity.Editor
                     options = BuildOptions.None
                 };
 
-                Debug.Log($"[DualCity CI] Starting v1.0.0 Crisp HD DualCity WebGL build -> {outputDir}");
+                Debug.Log($"[BotHome2.0 CI] Starting v2.0.0 Warm Cozy Chinese WebGL build -> {outputDir}");
                 var report = BuildPipeline.BuildPlayer(options);
                 if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
                 {
-                    Debug.LogError($"[DualCity CI] WebGL build failed: {report.summary.result}");
+                    Debug.LogError($"[BotHome2.0 CI] WebGL build failed: {report.summary.result}");
                     EditorApplication.Exit(1);
                     return;
                 }
 
                 CopyCloudflareHeaders(outputDir);
-                Debug.Log($"[DualCity CI] WebGL build succeeded ({report.summary.totalSize} bytes) -> {outputDir}");
+                Debug.Log($"[BotHome2.0 CI] WebGL build succeeded ({report.summary.totalSize} bytes) -> {outputDir}");
                 EditorApplication.Exit(0);
             }
             catch (Exception ex)
@@ -145,7 +156,7 @@ namespace DualCity.Editor
             };
 
             var report = BuildPipeline.BuildPlayer(options);
-            Debug.Log($"[DualCity] Windows Preview build result: {report.summary.result} -> {exePath}");
+            Debug.Log($"[BotHome2.0] Windows Preview build result: {report.summary.result} -> {exePath}");
         }
 
         private static void CopyCloudflareHeaders(string outputDir)
@@ -170,14 +181,15 @@ namespace DualCity.Editor
         {
             PlayerSettings.companyName = "BotHome";
             PlayerSettings.productName = "BotHome2.0";
-            PlayerSettings.bundleVersion = "1.0.0";
+            PlayerSettings.bundleVersion = "2.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.resizableWindow = true;
 
             PlayerSettings.WebGL.template = "PROJECT:iPhonePWA";
             PlayerSettings.WebGL.nameFilesAsHashes = true;
-            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
-            PlayerSettings.WebGL.decompressionFallback = true;
+            // Brotli + native Cloudflare _headers cuts download size dramatically & avoids slow iOS JS gunzip!
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
+            PlayerSettings.WebGL.decompressionFallback = false;
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
             PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
@@ -207,14 +219,20 @@ namespace DualCity.Editor
                 bool isPortrait = relPath.Contains("portrait_");
                 bool isSceneArt = relPath.StartsWith(ScenesArtDir + "/") && !isPortrait;
                 bool isBlinkPatch = relPath.StartsWith(BlinksArtDir + "/");
-                bool isSoftFx = relPath.Contains("fx_glow_soft") || relPath.Contains("fx_steam") || relPath.Contains("fx_mote") || relPath.Contains("fx_cloud");
+                bool isCnBadge = relPath.EndsWith("/tag_hz.png") || relPath.EndsWith("/tag_sg.png") ||
+                                 relPath.EndsWith("/badge_me.png") || relPath.EndsWith("/badge_ta.png");
+                bool isNineSliceBtn = relPath.EndsWith("/ui_pixel_btn.png");
+                bool isSoftFx = relPath.Contains("fx_glow_soft") || relPath.Contains("fx_steam") ||
+                                relPath.Contains("fx_mote") || relPath.Contains("fx_cloud") || relPath.Contains("fx_zzz");
 
-                float targetPpu = (isSceneArt || isBlinkPatch) ? ScenePPU : UiPPU;
-                FilterMode targetFilter = (isSceneArt || isPortrait || isBlinkPatch || isSoftFx) ? FilterMode.Bilinear : FilterMode.Point;
-                // Keep tiny Blink patches & soft FX Uncompressed so skin color matches underlying face with zero compression seam!
-                TextureImporterCompression targetComp = (isSceneArt || isPortrait)
-                    ? TextureImporterCompression.CompressedHQ
-                    : TextureImporterCompression.Uncompressed;
+                float targetPpu = (isSceneArt || isBlinkPatch) ? ScenePPU : (isCnBadge ? BadgePPU : UiPPU);
+                FilterMode targetFilter = (isSceneArt || isPortrait || isBlinkPatch || isSoftFx || isCnBadge || isNineSliceBtn)
+                    ? FilterMode.Bilinear
+                    : FilterMode.Point;
+                // ASTC 6x6 (Compressed) for 960x720 scenes cuts mobile data size in HALF while staying crisp!
+                TextureImporterCompression targetComp = isSceneArt
+                    ? TextureImporterCompression.Compressed
+                    : (isPortrait ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed);
                 int targetMaxSize = isSceneArt ? 1024 : (isPortrait ? 512 : 256);
 
                 bool changed = false;
@@ -228,6 +246,12 @@ namespace DualCity.Editor
                 if (importer.mipmapEnabled) { importer.mipmapEnabled = false; changed = true; }
                 if (importer.anisoLevel != 1) { importer.anisoLevel = 1; changed = true; }
                 if (importer.wrapMode != TextureWrapMode.Clamp) { importer.wrapMode = TextureWrapMode.Clamp; changed = true; }
+
+                if (isNineSliceBtn)
+                {
+                    Vector4 border = new Vector4(16f, 16f, 16f, 16f);
+                    if (importer.spriteBorder != border) { importer.spriteBorder = border; changed = true; }
+                }
 
                 if (isSceneArt || isBlinkPatch)
                 {
@@ -249,7 +273,7 @@ namespace DualCity.Editor
         {
             string full = $"{PixelDir}/{relPath}";
             var s = AssetDatabase.LoadAssetAtPath<Sprite>(full);
-            if (s == null) Debug.LogWarning($"[DualCity] Sprite not found: {full}");
+            if (s == null) Debug.LogWarning($"[BotHome2.0] Sprite not found: {full}");
             return s;
         }
 
@@ -270,40 +294,37 @@ namespace DualCity.Editor
             string file,
             string skyKey,
             bool isOutdoor,
+            bool isSleep,
             float cu, float cv,
             float bu, float bv,
             Rect windowRect,
             Vector2 blinkNorm,
             Vector2 glowNorm,
             float glowScale,
-            Color glowLit,
-            Color glowDark,
+            Color glowCol,
             bool hasSteam = false,
-            Vector2 steamNorm = default)
+            Vector2 steamNorm = default,
+            Vector2 zzzNorm = default)
         {
             return new SceneIllustrationPreset
             {
                 isOutdoor = isOutdoor,
+                isSleep = isSleep,
                 skySprite = !string.IsNullOrEmpty(skyKey) ? LoadSpr($"Scenes/{skyKey}_sky.png") : null,
-                skyDarkSprite = !string.IsNullOrEmpty(skyKey) ? LoadSpr($"Scenes/{skyKey}_sky_dark.png") : null,
                 artSprite = LoadSpr($"Scenes/{file}.png"),
-                darkSprite = LoadSpr($"Scenes/{file}_dark.png"),
-                throwSprite = LoadSprOptional($"Scenes/{file}_throw.png"),
-                throwDarkSprite = LoadSprOptional($"Scenes/{file}_throw_dark.png"),
-                happySprite = LoadSprOptional($"Scenes/{file}_happy.png"),
-                happyDarkSprite = LoadSprOptional($"Scenes/{file}_happy_dark.png"),
-                blinkSprite = LoadSprOptional($"Blinks/blink_{file}.png"),
-                blinkDarkSprite = LoadSprOptional($"Blinks/blink_{file}_dark.png"),
+                throwSprite = isSleep ? null : LoadSprOptional($"Scenes/{file}_throw.png"),
+                happySprite = isSleep ? null : LoadSprOptional($"Scenes/{file}_happy.png"),
+                blinkSprite = isSleep ? null : LoadSprOptional($"Blinks/blink_{file}.png"),
                 blinkNormPos = blinkNorm,
                 charNormPos = new Vector2(cu, cv),
                 bubbleNormPos = new Vector2(bu, bv),
                 windowNormRect = windowRect,
                 glowNormPos = glowNorm,
                 glowScale = glowScale,
-                glowColorLit = glowLit,
-                glowColorDark = glowDark,
+                glowColor = glowCol,
                 hasSteam = hasSteam,
-                steamNormPos = steamNorm
+                steamNormPos = steamNorm,
+                zzzNormPos = zzzNorm
             };
         }
 
@@ -316,12 +337,12 @@ namespace DualCity.Editor
             camObj.tag = "MainCamera";
             var cam = camObj.AddComponent<Camera>();
             cam.orthographic = true;
-            cam.orthographicSize = 15.10f;
+            cam.orthographicSize = 15.35f;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.094f, 0.075f, 0.176f);
+            cam.backgroundColor = WarmBgEspresso;
             cam.nearClipPlane = -10f;
             cam.farClipPlane = 20f;
-            camObj.transform.position = new Vector3(0f, 0f, -10f);
+            camObj.transform.position = new Vector3(0f, 0.65f, -10f);
             camObj.AddComponent<AudioListener>();
 
             // Shared UI & FX Sprites
@@ -344,28 +365,29 @@ namespace DualCity.Editor
             Sprite fxMote = LoadSprOptional("FX/fx_mote.png");
             Sprite fxCloud = LoadSprOptional("FX/fx_cloud.png");
             Sprite fxGoldHeart = LoadSprOptional("FX/fx_heart_gold.png");
+            Sprite fxZzz = LoadSprOptional("FX/fx_zzz.png");
 
             Sprite portraitHz = LoadSpr("Scenes/portrait_hz.png");
             Sprite portraitSg = LoadSpr("Scenes/portrait_sg.png");
 
-            // ===== TWINKLING TWILIGHT BACKGROUND STARS =====
-            var starsRoot = new GameObject("TwilightStars").transform;
+            // ===== WARM HONEY-GOLD BACKGROUND TWINKLES =====
+            var starsRoot = new GameObject("WarmTwinkles").transform;
             Vector2[] starPositions =
             {
-                new Vector2(-6.2f, 14.3f), new Vector2(-3.5f, 15.0f), new Vector2(3.7f, 14.6f),
-                new Vector2(6.0f, 13.5f), new Vector2(-6.4f, -0.2f), new Vector2(6.3f, -0.7f),
-                new Vector2(-5.9f, -13.4f), new Vector2(5.6f, -13.8f), new Vector2(0.55f, -0.1f)
+                new Vector2(-6.1f, 13.8f), new Vector2(-3.2f, 14.5f), new Vector2(3.5f, 14.2f),
+                new Vector2(6.0f, 13.2f), new Vector2(-6.3f, -0.2f), new Vector2(6.3f, -0.6f),
+                new Vector2(-5.8f, -12.6f), new Vector2(5.6f, -12.9f)
             };
             for (int i = 0; i < starPositions.Length; i++)
             {
-                var sObj = CreateSpriteObj(starsRoot, $"Star_{i}", starFrames[i % 2], starPositions[i], 23);
+                var sObj = CreateSpriteObj(starsRoot, $"Twinkle_{i}", starFrames[i % 2], starPositions[i], 23);
                 var anim = sObj.AddComponent<PixelSpriteAnimator>();
                 anim.frames = starFrames;
-                anim.framesPerSecond = 1.6f + (i % 3) * 0.4f;
+                anim.framesPerSecond = 1.5f + (i % 3) * 0.35f;
                 anim.randomizePhase = true;
             }
 
-            // ===== CARD 1: HANGZHOU TRUE DEPTH-OCCLUDED SCENE + MICRO-ANIMATIONS =====
+            // ===== CARD 1: HANGZHOU =====
             var hzRoot = new GameObject("HangzhouRoom").transform;
             hzRoot.localPosition = new Vector3(0f, DualCityPixelController.HzRoomY, 0f);
 
@@ -379,6 +401,7 @@ namespace DualCity.Editor
             hzGlowObj.SetActive(false);
             Transform hzSteam = CreateSteamGroup(hzRoot, "HZ_SteamGroup", fxSteam, DualCityPixelController.HzInteriorFxOrder);
             Transform hzMotes = CreateMotesGroup(hzRoot, "HZ_MotesGroup", fxMote, DualCityPixelController.HzInteriorFxOrder);
+            Transform hzZzz = CreateZzzGroup(hzRoot, "HZ_ZzzGroup", fxZzz, DualCityPixelController.HzInteriorFxOrder);
 
             var hzAnchorObj = new GameObject("HZ_CharAnchor");
             hzAnchorObj.transform.SetParent(hzRoot, false);
@@ -390,10 +413,10 @@ namespace DualCity.Editor
             hzBubble.SetActive(false);
 
             if (tagHz != null)
-                CreateSpriteObj(hzRoot, "HZ_CityTag", tagHz, DualCityPixelController.NormToCardLocal(new Vector2(0.14f, 0.07f)), 24);
-            var hzBadgeObj = CreateSpriteObj(hzRoot, "HZ_RoleBadge", badgeMe, DualCityPixelController.NormToCardLocal(new Vector2(0.90f, 0.07f)), 24);
+                CreateSpriteObj(hzRoot, "HZ_CityTag", tagHz, DualCityPixelController.NormToCardLocal(new Vector2(0.11f, 0.08f)), 24);
+            var hzBadgeObj = CreateSpriteObj(hzRoot, "HZ_RoleBadge", badgeMe, DualCityPixelController.NormToCardLocal(new Vector2(0.91f, 0.08f)), 24);
 
-            // ===== CARD 2: SINGAPORE TRUE DEPTH-OCCLUDED SCENE + MICRO-ANIMATIONS =====
+            // ===== CARD 2: SINGAPORE =====
             var sgRoot = new GameObject("SingaporeRoom").transform;
             sgRoot.localPosition = new Vector3(0f, DualCityPixelController.SgRoomY, 0f);
 
@@ -407,6 +430,7 @@ namespace DualCity.Editor
             sgGlowObj.SetActive(false);
             Transform sgSteam = CreateSteamGroup(sgRoot, "SG_SteamGroup", fxSteam, DualCityPixelController.SgInteriorFxOrder);
             Transform sgMotes = CreateMotesGroup(sgRoot, "SG_MotesGroup", fxMote, DualCityPixelController.SgInteriorFxOrder);
+            Transform sgZzz = CreateZzzGroup(sgRoot, "SG_ZzzGroup", fxZzz, DualCityPixelController.SgInteriorFxOrder);
 
             var sgAnchorObj = new GameObject("SG_CharAnchor");
             sgAnchorObj.transform.SetParent(sgRoot, false);
@@ -418,13 +442,13 @@ namespace DualCity.Editor
             sgBubble.SetActive(false);
 
             if (tagSg != null)
-                CreateSpriteObj(sgRoot, "SG_CityTag", tagSg, DualCityPixelController.NormToCardLocal(new Vector2(0.15f, 0.07f)), 24);
-            var sgBadgeObj = CreateSpriteObj(sgRoot, "SG_RoleBadge", badgeTa, DualCityPixelController.NormToCardLocal(new Vector2(0.90f, 0.07f)), 24);
+                CreateSpriteObj(sgRoot, "SG_CityTag", tagSg, DualCityPixelController.NormToCardLocal(new Vector2(0.125f, 0.08f)), 24);
+            var sgBadgeObj = CreateSpriteObj(sgRoot, "SG_RoleBadge", badgeTa, DualCityPixelController.NormToCardLocal(new Vector2(0.91f, 0.08f)), 24);
 
-            // ===== SOLID OPAQUE OUTER MATTE FRAME (order 22) =====
-            CreateOuterMatteFrame(whiteSq, cam.backgroundColor);
+            // ===== WARM ESPRESSO OUTER MATTE FRAME (order 22) =====
+            CreateOuterMatteFrame(whiteSq, WarmBgEspresso);
 
-            // ===== CLICKABLE BEATING SEAM HEART (Tap = 13:14 Golden Heartbeat Celebration!) =====
+            // ===== CLICKABLE SEAM HEART (Tap = 13:14 Celebration) =====
             var seamHeart = CreateSpriteObj(null, "SeamHeart", heartSpr, new Vector3(0f, -0.15f, 0f), 29);
             seamHeart.transform.localScale = Vector3.one * 0.85f;
             var seamCol = seamHeart.AddComponent<CircleCollider2D>();
@@ -434,7 +458,7 @@ namespace DualCity.Editor
             var planeObj = CreateSpriteObj(null, "PaperPlane", planeSpr, Vector3.zero, 34);
             planeObj.SetActive(false);
 
-            // ===== MANAGER & EXACT PER-SCENE ANCHORS + BLINK & AMBIENT CONFIG =====
+            // ===== MANAGER & ALL 13 SCENE PRESETS =====
             var mgrObj = new GameObject("DualCityManager");
             var weather = mgrObj.AddComponent<DualCityWeatherService>();
             var ctrl = mgrObj.AddComponent<DualCityPixelController>();
@@ -450,6 +474,7 @@ namespace DualCity.Editor
             ctrl.hzWindowClouds = hzClouds;
             ctrl.hzSteamGroup = hzSteam;
             ctrl.hzMotesGroup = hzMotes;
+            ctrl.hzZzzGroup = hzZzz;
 
             ctrl.sgSkyRenderer = sgSkyObj.GetComponent<SpriteRenderer>();
             ctrl.sgRoomRenderer = sgRoomObj.GetComponent<SpriteRenderer>();
@@ -458,39 +483,43 @@ namespace DualCity.Editor
             ctrl.sgWindowClouds = sgClouds;
             ctrl.sgSteamGroup = sgSteam;
             ctrl.sgMotesGroup = sgMotes;
+            ctrl.sgZzzGroup = sgZzz;
 
             Rect hzWinRect = new Rect(0.31f, 0.20f, 0.38f, 0.31f);
             Rect sgWinRect = new Rect(0.27f, 0.14f, 0.41f, 0.39f);
             Rect fullRect  = new Rect(0.00f, 0.00f, 1.00f, 1.00f);
-            Color noGlow   = new Color(1f, 1f, 1f, 0f);
-            Color warmLamp = new Color(1.00f, 0.86f, 0.56f, 0.19f);
+            Color noGlow    = new Color(1f, 1f, 1f, 0f);
+            Color warmLamp  = new Color(1.00f, 0.86f, 0.56f, 0.19f);
             Color screenLit = new Color(0.56f, 0.82f, 1.00f, 0.18f);
-            Color screenDark = new Color(0.52f, 0.78f, 1.00f, 0.36f);
 
-            ctrl.hzHomeIdle   = MakePreset("hz_home_idle",   "hz_home",        false, 0.680f, 0.615f, 0.680f, 0.165f, hzWinRect,
-                new Vector2(0.66667f, 0.33611f), new Vector2(0.76f, 0.46f), 0.72f, screenLit, noGlow);
-            ctrl.hzHomeBed    = MakePreset("hz_home_bed",    "hz_home",        false, 0.185f, 0.650f, 0.160f, 0.420f, hzWinRect,
-                new Vector2(0.16354f, 0.53056f), new Vector2(0.295f, 0.615f), 0.65f, new Color(0.56f, 0.82f, 1f, 0.12f), screenDark);
-            ctrl.hzHomePc     = MakePreset("hz_home_pc",     "hz_home",        false, 0.608f, 0.535f, 0.608f, 0.275f, hzWinRect,
-                new Vector2(0.61458f, 0.43056f), new Vector2(0.775f, 0.495f), 0.82f, screenLit, screenDark);
-            ctrl.hzOfficeWork = MakePreset("hz_office_work", "hz_office_work", false, 0.720f, 0.380f, 0.720f, 0.150f, new Rect(0.00f, 0.00f, 1.00f, 0.66f),
-                new Vector2(0.70104f, 0.36111f), new Vector2(0.495f, 0.460f), 0.88f, warmLamp, noGlow,
+            ctrl.hzHomeIdle   = MakePreset("hz_home_idle",   "hz_home",        false, false, 0.680f, 0.615f, 0.680f, 0.165f, hzWinRect,
+                new Vector2(0.66667f, 0.33611f), new Vector2(0.76f, 0.46f), 0.72f, screenLit);
+            ctrl.hzHomeBed    = MakePreset("hz_home_bed",    "hz_home",        false, false, 0.185f, 0.650f, 0.160f, 0.420f, hzWinRect,
+                new Vector2(0.16354f, 0.53056f), new Vector2(0.295f, 0.615f), 0.65f, new Color(0.56f, 0.82f, 1f, 0.14f));
+            ctrl.hzHomePc     = MakePreset("hz_home_pc",     "hz_home",        false, false, 0.608f, 0.535f, 0.608f, 0.275f, hzWinRect,
+                new Vector2(0.61458f, 0.43056f), new Vector2(0.775f, 0.495f), 0.82f, screenLit);
+            ctrl.hzHomeSleep  = MakePreset("hz_home_sleep",  "hz_home_sleep",  false, true,  0.180f, 0.650f, 0.170f, 0.430f, hzWinRect,
+                Vector2.zero, Vector2.zero, 0f, noGlow, zzzNorm: new Vector2(0.165f, 0.520f));
+            ctrl.hzOfficeWork = MakePreset("hz_office_work", "hz_office_work", false, false, 0.720f, 0.380f, 0.720f, 0.150f, new Rect(0.00f, 0.00f, 1.00f, 0.66f),
+                new Vector2(0.70104f, 0.36111f), new Vector2(0.495f, 0.460f), 0.88f, warmLamp,
                 hasSteam: true, steamNorm: new Vector2(0.092f, 0.730f));
-            ctrl.hzOfficeGym  = MakePreset("hz_office_gym",  "hz_office_gym",  false, 0.490f, 0.380f, 0.490f, 0.150f, new Rect(0.62f, 0.10f, 0.38f, 0.48f),
-                new Vector2(0.50938f, 0.32222f), new Vector2(0.48f, 0.15f), 0.85f, new Color(1f, 0.94f, 0.80f, 0.14f), noGlow);
-            ctrl.hzOutdoor    = MakePreset("hz_outdoor",     null,             true,  0.640f, 0.360f, 0.640f, 0.130f, fullRect,
-                new Vector2(0.62292f, 0.30556f), new Vector2(0.24f, 0.42f), 0.95f, new Color(1f, 0.82f, 0.56f, 0.16f), new Color(1f, 0.85f, 0.55f, 0.12f));
+            ctrl.hzOfficeGym  = MakePreset("hz_office_gym",  "hz_office_gym",  false, false, 0.490f, 0.380f, 0.490f, 0.150f, new Rect(0.62f, 0.10f, 0.38f, 0.48f),
+                new Vector2(0.50938f, 0.32222f), new Vector2(0.48f, 0.15f), 0.85f, new Color(1f, 0.94f, 0.80f, 0.14f));
+            ctrl.hzOutdoor    = MakePreset("hz_outdoor",     null,             true,  false, 0.640f, 0.360f, 0.640f, 0.130f, fullRect,
+                new Vector2(0.62292f, 0.30556f), new Vector2(0.24f, 0.42f), 0.95f, new Color(1f, 0.82f, 0.56f, 0.16f));
 
-            ctrl.sgHomeIdle      = MakePreset("sg_home_idle",      "sg_home",        false, 0.350f, 0.563f, 0.350f, 0.178f, sgWinRect,
-                new Vector2(0.35833f, 0.32083f), new Vector2(0.795f, 0.475f), 0.90f, warmLamp, noGlow);
-            ctrl.sgHomeBed       = MakePreset("sg_home_bed",       "sg_home",        false, 0.867f, 0.548f, 0.872f, 0.341f, sgWinRect,
-                new Vector2(0.87813f, 0.50000f), new Vector2(0.810f, 0.555f), 0.65f, warmLamp, screenDark);
-            ctrl.sgSchoolWork    = MakePreset("sg_school_work",    "sg_school_work", false, 0.630f, 0.380f, 0.630f, 0.140f, new Rect(0.00f, 0.00f, 0.62f, 0.62f),
-                new Vector2(0.61042f, 0.37361f), new Vector2(0.185f, 0.505f), 0.92f, warmLamp, noGlow);
-            ctrl.sgOutdoorPark   = MakePreset("sg_outdoor_park",   null,             true,  0.500f, 0.440f, 0.500f, 0.190f, fullRect,
-                new Vector2(0.51146f, 0.39306f), new Vector2(0.22f, 0.36f), 0.95f, new Color(0.86f, 0.72f, 1f, 0.15f), new Color(0.76f, 0.68f, 1f, 0.14f));
-            ctrl.sgOutdoorStreet = MakePreset("sg_outdoor_street", null,             true,  0.670f, 0.580f, 0.670f, 0.380f, fullRect,
-                new Vector2(0.67500f, 0.54583f), new Vector2(0.26f, 0.42f), 0.90f, new Color(1f, 0.84f, 0.56f, 0.16f), new Color(1f, 0.84f, 0.56f, 0.16f));
+            ctrl.sgHomeIdle      = MakePreset("sg_home_idle",      "sg_home",        false, false, 0.350f, 0.563f, 0.350f, 0.178f, sgWinRect,
+                new Vector2(0.35833f, 0.32083f), new Vector2(0.795f, 0.475f), 0.90f, warmLamp);
+            ctrl.sgHomeBed       = MakePreset("sg_home_bed",       "sg_home",        false, false, 0.867f, 0.548f, 0.872f, 0.341f, sgWinRect,
+                new Vector2(0.87813f, 0.50000f), new Vector2(0.810f, 0.555f), 0.65f, warmLamp);
+            ctrl.sgHomeSleep     = MakePreset("sg_home_sleep",     "sg_home_sleep",  false, true,  0.865f, 0.585f, 0.865f, 0.380f, sgWinRect,
+                Vector2.zero, Vector2.zero, 0f, noGlow, zzzNorm: new Vector2(0.870f, 0.495f));
+            ctrl.sgSchoolWork    = MakePreset("sg_school_work",    "sg_school_work", false, false, 0.630f, 0.380f, 0.630f, 0.140f, new Rect(0.00f, 0.00f, 0.62f, 0.62f),
+                new Vector2(0.61042f, 0.37361f), new Vector2(0.185f, 0.505f), 0.92f, warmLamp);
+            ctrl.sgOutdoorPark   = MakePreset("sg_outdoor_park",   null,             true,  false, 0.500f, 0.440f, 0.500f, 0.190f, fullRect,
+                new Vector2(0.51146f, 0.39306f), new Vector2(0.22f, 0.36f), 0.95f, new Color(1.00f, 0.86f, 0.64f, 0.14f));
+            ctrl.sgOutdoorStreet = MakePreset("sg_outdoor_street", null,             true,  false, 0.670f, 0.580f, 0.670f, 0.380f, fullRect,
+                new Vector2(0.67500f, 0.54583f), new Vector2(0.26f, 0.42f), 0.90f, new Color(1f, 0.84f, 0.56f, 0.16f));
 
             ctrl.hzCharAnchor = hzAnchorObj.transform;
             ctrl.hzHeartBubble = hzBubble;
@@ -512,14 +541,12 @@ namespace DualCity.Editor
             ctrl.sparkleFxSprite = fxSparkle;
             ctrl.musicNoteFxSprite = fxMusicNote;
 
-            BuildPixelHud(
+            BuildWarmChineseHud(
                 ctrl,
                 LoadSpr("ui_pixel_btn.png"),
                 LoadSpr("icon_scene.png"),
                 planeSpr,
-                LoadSpr("icon_lamp.png"),
                 LoadSprOptional("icon_daily.png") ?? LoadSpr("icon_note.png"),
-                LoadSprOptional("icon_alarm.png") ?? LoadSpr("icon_note.png"),
                 portraitHz,
                 portraitSg
             );
@@ -537,7 +564,7 @@ namespace DualCity.Editor
             {
                 var c = CreateSpriteObj(root, $"Cloud_{i}", cloudSpr, new Vector3(i == 0 ? -1.4f : 1.5f, i == 0 ? 0.35f : -0.15f, 0f), sortingOrder);
                 c.transform.localScale = Vector3.one * (i == 0 ? 0.52f : 0.42f);
-                c.GetComponent<SpriteRenderer>().color = new Color(0.94f, 0.97f, 1f, 0.30f);
+                c.GetComponent<SpriteRenderer>().color = new Color(0.95f, 0.96f, 1f, 0.28f);
             }
             return root;
         }
@@ -558,6 +585,22 @@ namespace DualCity.Editor
             return root;
         }
 
+        private static Transform CreateZzzGroup(Transform parent, string name, Sprite zzzSpr, int sortingOrder)
+        {
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, false);
+            if (zzzSpr != null)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    var z = CreateSpriteObj(root, $"Zzz_{i}", zzzSpr, Vector3.zero, sortingOrder);
+                    z.GetComponent<SpriteRenderer>().color = new Color(1f, 0.95f, 0.80f, 0.85f);
+                }
+            }
+            root.gameObject.SetActive(false);
+            return root;
+        }
+
         private static Transform CreateMotesGroup(Transform parent, string name, Sprite moteSpr, int sortingOrder)
         {
             var root = new GameObject(name).transform;
@@ -567,7 +610,7 @@ namespace DualCity.Editor
             {
                 var m = CreateSpriteObj(root, $"Mote_{i}", moteSpr, Vector3.zero, sortingOrder);
                 m.transform.localScale = Vector3.one * (0.28f + (i % 3) * 0.08f);
-                m.GetComponent<SpriteRenderer>().color = new Color(1f, 0.95f, 0.80f, 0.30f);
+                m.GetComponent<SpriteRenderer>().color = new Color(1f, 0.94f, 0.78f, 0.30f);
             }
             return root;
         }
@@ -588,10 +631,10 @@ namespace DualCity.Editor
                 obj.GetComponent<SpriteRenderer>().color = bgCol;
             }
 
-            Strip("Matte_Top",   new Vector3(0f, topEdge + 3.0f, 0f),  new Vector3(24f, 6.0f, 1f));
-            Strip("Matte_Bot",   new Vector3(0f, botEdge - 3.0f, 0f),  new Vector3(24f, 6.0f, 1f));
-            Strip("Matte_Left",  new Vector3(-halfW - 3.0f, midY, 0f), new Vector3(6.0f, totalH + 12f, 1f));
-            Strip("Matte_Right", new Vector3(halfW + 3.0f, midY, 0f),  new Vector3(6.0f, totalH + 12f, 1f));
+            Strip("Matte_Top",   new Vector3(0f, topEdge + 4.0f, 0f),  new Vector3(24f, 8.0f, 1f));
+            Strip("Matte_Bot",   new Vector3(0f, botEdge - 4.0f, 0f),  new Vector3(24f, 8.0f, 1f));
+            Strip("Matte_Left",  new Vector3(-halfW - 3.0f, midY, 0f), new Vector3(6.0f, totalH + 16f, 1f));
+            Strip("Matte_Right", new Vector3(halfW + 3.0f, midY, 0f),  new Vector3(6.0f, totalH + 16f, 1f));
         }
 
         private static GameObject CreateSpriteObj(
@@ -627,14 +670,12 @@ namespace DualCity.Editor
             return group;
         }
 
-        private static void BuildPixelHud(
+        private static void BuildWarmChineseHud(
             DualCityPixelController ctrl,
-            Sprite btnBg,
+            Sprite cardBg,
             Sprite icoScene,
             Sprite icoPlane,
-            Sprite icoLamp,
             Sprite icoDaily,
-            Sprite icoAlarm,
             Sprite hzPortrait,
             Sprite sgPortrait)
         {
@@ -659,35 +700,41 @@ namespace DualCity.Editor
             var safeObj = new GameObject("SafeAreaRoot", typeof(RectTransform));
             safeObj.transform.SetParent(canvasObj.transform, false);
             StretchFull(safeObj.GetComponent<RectTransform>());
-            safeObj.AddComponent<SafeAreaFitter>();
+            ctrl.safeAreaFitter = safeObj.AddComponent<SafeAreaFitter>();
 
-            Font uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font uiFont = AssetDatabase.LoadAssetAtPath<Font>(ChineseFontPath);
+            if (uiFont == null)
+            {
+                Debug.LogWarning($"[BotHome2.0] Chinese font not found at {ChineseFontPath}, falling back to LegacyRuntime.ttf");
+                uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            }
 
-            // ===== TOP BAR (compact height=132 so floating Love/13:14 pill fits cleanly right below it!) =====
+            // ===== WARM MILK-TEA TOP BANNER =====
             var topBar = new GameObject("TopBanner", typeof(RectTransform), typeof(Image));
             topBar.transform.SetParent(safeObj.transform, false);
             var topImg = topBar.GetComponent<Image>();
-            topImg.sprite = btnBg;
-            topImg.color = new Color(1f, 1f, 1f, 0.94f);
+            topImg.sprite = cardBg;
+            topImg.type = Image.Type.Sliced;
+            topImg.color = WarmCardCream;
             var topRect = topBar.GetComponent<RectTransform>();
-            topRect.anchorMin = new Vector2(0.03f, 1f);
-            topRect.anchorMax = new Vector2(0.97f, 1f);
+            topRect.anchorMin = new Vector2(0.035f, 1f);
+            topRect.anchorMax = new Vector2(0.965f, 1f);
             topRect.pivot = new Vector2(0.5f, 1f);
-            topRect.anchoredPosition = new Vector2(0f, -12f);
-            topRect.sizeDelta = new Vector2(0f, 132f);
+            topRect.anchoredPosition = new Vector2(0f, -14f);
+            topRect.sizeDelta = new Vector2(0f, 134f);
 
-            ctrl.topStatusText = CreateText(topBar.transform, "StatusText", "HZ Home · SG Home", uiFont, 28, new Color(1f, 0.95f, 0.88f));
+            ctrl.topStatusText = CreateText(topBar.transform, "StatusText", "杭州 家·待机 · 新加坡 家·待机", uiFont, 27, WarmInkCocoa);
             var stRect = ctrl.topStatusText.GetComponent<RectTransform>();
-            stRect.anchorMin = new Vector2(0.03f, 0.48f);
-            stRect.anchorMax = new Vector2(0.76f, 0.95f);
+            stRect.anchorMin = new Vector2(0.035f, 0.48f);
+            stRect.anchorMax = new Vector2(0.75f, 0.94f);
             stRect.offsetMin = Vector2.zero;
             stRect.offsetMax = Vector2.zero;
             ctrl.topStatusText.alignment = TextAnchor.MiddleLeft;
 
-            ctrl.toastHintText = CreateText(topBar.transform, "HintText", "Tap Center Heart for 13:14!", uiFont, 24, new Color(1f, 0.78f, 0.84f));
+            ctrl.toastHintText = CreateText(topBar.transform, "HintText", "今日 纸飞机 0次 · 戳一戳 0次", uiFont, 24, WarmSubText);
             var htRect = ctrl.toastHintText.GetComponent<RectTransform>();
-            htRect.anchorMin = new Vector2(0.03f, 0.06f);
-            htRect.anchorMax = new Vector2(0.76f, 0.48f);
+            htRect.anchorMin = new Vector2(0.035f, 0.08f);
+            htRect.anchorMax = new Vector2(0.75f, 0.48f);
             htRect.offsetMin = Vector2.zero;
             htRect.offsetMax = Vector2.zero;
             ctrl.toastHintText.alignment = TextAnchor.MiddleLeft;
@@ -695,80 +742,73 @@ namespace DualCity.Editor
             var roleBtnObj = new GameObject("BtnRoleSwitch", typeof(RectTransform), typeof(Image), typeof(Button));
             roleBtnObj.transform.SetParent(topBar.transform, false);
             var roleBtnImg = roleBtnObj.GetComponent<Image>();
-            roleBtnImg.sprite = btnBg;
-            roleBtnImg.color = new Color(0.96f, 0.56f, 0.62f, 1f);
+            roleBtnImg.sprite = cardBg;
+            roleBtnImg.type = Image.Type.Sliced;
+            roleBtnImg.color = WarmCoralHz;
             var roleBtn = roleBtnObj.GetComponent<Button>();
             roleBtn.targetGraphic = roleBtnImg;
             var rbRect = roleBtnObj.GetComponent<RectTransform>();
-            rbRect.anchorMin = new Vector2(0.77f, 0.16f);
-            rbRect.anchorMax = new Vector2(0.97f, 0.84f);
+            rbRect.anchorMin = new Vector2(0.76f, 0.16f);
+            rbRect.anchorMax = new Vector2(0.965f, 0.84f);
             rbRect.offsetMin = Vector2.zero;
             rbRect.offsetMax = Vector2.zero;
-            ctrl.roleSwitchLabel = CreateText(roleBtnObj.transform, "Label", "ME:HZ", uiFont, 28, Color.white);
-            ctrl.roleSwitchLabel.fontStyle = FontStyle.Bold;
+            ctrl.roleSwitchLabel = CreateText(roleBtnObj.transform, "Label", "我:杭州", uiFont, 26, Color.white);
             StretchFull(ctrl.roleSwitchLabel.GetComponent<RectTransform>());
             UnityEventTools.AddVoidPersistentListener(roleBtn.onClick, ctrl.ToggleDeviceRole);
 
-            // ===== BOTTOM 5-ICON PIXEL DOCK (Scene, To SG/HZ, Light, Daily Q+Note, iPhone Alarm) =====
+            // ===== CLEAN 3-BUTTON WARM COZY DOCK (场景 / 给新加坡 / 互动 — Light & Alarm removed!) =====
             var dock = new GameObject("PixelDock", typeof(RectTransform));
             dock.transform.SetParent(safeObj.transform, false);
             var dockRect = dock.GetComponent<RectTransform>();
-            dockRect.anchorMin = new Vector2(0.03f, 0f);
-            dockRect.anchorMax = new Vector2(0.97f, 0f);
+            dockRect.anchorMin = new Vector2(0.05f, 0f);
+            dockRect.anchorMax = new Vector2(0.95f, 0f);
             dockRect.pivot = new Vector2(0.5f, 0f);
-            dockRect.anchoredPosition = new Vector2(0f, 18f);
-            dockRect.sizeDelta = new Vector2(0f, 162f);
+            dockRect.anchoredPosition = new Vector2(0f, 22f);
+            dockRect.sizeDelta = new Vector2(0f, 158f);
 
             var layout = dock.AddComponent<HorizontalLayoutGroup>();
-            layout.spacing = 14f;
-            layout.padding = new RectOffset(6, 6, 6, 6);
+            layout.spacing = 24f;
+            layout.padding = new RectOffset(8, 8, 6, 6);
             layout.childControlWidth = true;
             layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = true;
 
-            Button bScene = CreatePixelIconButton(dock.transform, "BtnScene", btnBg, icoScene, "Scene", uiFont, out _);
+            Button bScene = CreateWarmIconButton(dock.transform, "BtnScene", cardBg, icoScene, "场景", uiFont, out _);
             UnityEventTools.AddVoidPersistentListener(bScene.onClick, ctrl.ToggleScenePanel);
 
-            Button bPlane = CreatePixelIconButton(dock.transform, "BtnPlane", btnBg, icoPlane, "To SG", uiFont, out Text planeLbl);
+            Button bPlane = CreateWarmIconButton(dock.transform, "BtnPlane", cardBg, icoPlane, "给新加坡", uiFont, out Text planeLbl);
             ctrl.planeButtonLabel = planeLbl;
             UnityEventTools.AddVoidPersistentListener(bPlane.onClick, ctrl.LaunchPaperPlane);
 
-            Button bLamp = CreatePixelIconButton(dock.transform, "BtnLamp", btnBg, icoLamp, "Light:ON", uiFont, out Text lampLbl);
-            ctrl.lampButtonLabel = lampLbl;
-            UnityEventTools.AddVoidPersistentListener(bLamp.onClick, ctrl.ToggleMyLamp);
-
-            Button bDaily = CreatePixelIconButton(dock.transform, "BtnDaily", btnBg, icoDaily, "Daily", uiFont, out _);
+            Button bDaily = CreateWarmIconButton(dock.transform, "BtnDaily", cardBg, icoDaily, "互动", uiFont, out _);
             UnityEventTools.AddVoidPersistentListener(bDaily.onClick, ctrl.OpenDailyHub);
 
-            Button bAlarm = CreatePixelIconButton(dock.transform, "BtnAlarm", btnBg, icoAlarm, "Alarm", uiFont, out _);
-            UnityEventTools.AddVoidPersistentListener(bAlarm.onClick, ctrl.OpenAlarmHub);
-
-            // ===== COMPACT SCENE & STATE SWITCHER PANEL =====
+            // ===== WARM CHINESE SCENE & STATE SWITCHER PANEL (supports 4 states: 待机/躺床/电脑/睡眠!) =====
             var panel = new GameObject("SceneStatePanel", typeof(RectTransform), typeof(Image));
             panel.transform.SetParent(safeObj.transform, false);
             var pImg = panel.GetComponent<Image>();
-            pImg.sprite = btnBg;
-            pImg.color = new Color(1f, 1f, 1f, 0.97f);
+            pImg.sprite = cardBg;
+            pImg.type = Image.Type.Sliced;
+            pImg.color = new Color(1.00f, 0.97f, 0.93f, 0.98f);
             var pRect = panel.GetComponent<RectTransform>();
             pRect.anchorMin = new Vector2(0.04f, 0f);
             pRect.anchorMax = new Vector2(0.96f, 0f);
             pRect.pivot = new Vector2(0.5f, 0f);
-            pRect.anchoredPosition = new Vector2(0f, 194f);
-            pRect.sizeDelta = new Vector2(0f, 410f);
+            pRect.anchoredPosition = new Vector2(0f, 198f);
+            pRect.sizeDelta = new Vector2(0f, 415f);
 
-            ctrl.scenePanelTitle = CreateText(panel.transform, "PanelTitle", "Hangzhou · Scene & State", uiFont, 34, new Color(1f, 0.93f, 0.80f));
-            ctrl.scenePanelTitle.fontStyle = FontStyle.Bold;
+            ctrl.scenePanelTitle = CreateText(panel.transform, "PanelTitle", "杭州 · 场景与状态", uiFont, 34, WarmInkCocoa);
             var ptRect = ctrl.scenePanelTitle.GetComponent<RectTransform>();
-            ptRect.anchorMin = new Vector2(0.05f, 0.78f);
-            ptRect.anchorMax = new Vector2(0.76f, 0.95f);
+            ptRect.anchorMin = new Vector2(0.05f, 0.77f);
+            ptRect.anchorMax = new Vector2(0.75f, 0.95f);
             ptRect.offsetMin = Vector2.zero;
             ptRect.offsetMax = Vector2.zero;
             ctrl.scenePanelTitle.alignment = TextAnchor.MiddleLeft;
 
-            var closeBtn = CreatePillButton(panel.transform, "BtnCloseScene", btnBg, "Done", new Color(0.45f, 0.42f, 0.62f), uiFont, out _);
+            var closeBtn = CreateWarmPillButton(panel.transform, "BtnCloseScene", cardBg, "完成", WarmCaramelBtn, Color.white, uiFont, out _);
             var cbRect = closeBtn.GetComponent<RectTransform>();
-            cbRect.anchorMin = new Vector2(0.78f, 0.78f);
+            cbRect.anchorMin = new Vector2(0.77f, 0.78f);
             cbRect.anchorMax = new Vector2(0.95f, 0.94f);
             cbRect.offsetMin = Vector2.zero;
             cbRect.offsetMax = Vector2.zero;
@@ -793,7 +833,7 @@ namespace DualCity.Editor
             for (int i = 0; i < 3; i++)
             {
                 int idx = i;
-                var b = CreatePillButton(row1.transform, $"SceneBtn_{i}", btnBg, "Scene", Color.white, uiFont, out Text lbl);
+                var b = CreateWarmPillButton(row1.transform, $"SceneBtn_{i}", cardBg, "场景", Color.white, WarmInkCocoa, uiFont, out Text lbl);
                 ctrl.sceneChoiceButtons[i] = b;
                 ctrl.sceneChoiceLabels[i] = lbl;
                 UnityEventTools.AddIntPersistentListener(b.onClick, ctrl.OnClickSceneChoice, idx);
@@ -807,24 +847,24 @@ namespace DualCity.Editor
             r2Rect.offsetMin = Vector2.zero;
             r2Rect.offsetMax = Vector2.zero;
             var r2Layout = row2.AddComponent<HorizontalLayoutGroup>();
-            r2Layout.spacing = 18f;
+            r2Layout.spacing = 14f;
             r2Layout.childControlWidth = true;
             r2Layout.childControlHeight = true;
             r2Layout.childForceExpandWidth = true;
             r2Layout.childForceExpandHeight = true;
 
-            ctrl.stateChoiceButtons = new Button[3];
-            ctrl.stateChoiceLabels = new Text[3];
-            for (int i = 0; i < 3; i++)
+            ctrl.stateChoiceButtons = new Button[4];
+            ctrl.stateChoiceLabels = new Text[4];
+            for (int i = 0; i < 4; i++)
             {
                 int idx = i;
-                var b = CreatePillButton(row2.transform, $"StateBtn_{i}", btnBg, "State", Color.white, uiFont, out Text lbl);
+                var b = CreateWarmPillButton(row2.transform, $"StateBtn_{i}", cardBg, "状态", Color.white, WarmInkCocoa, uiFont, out Text lbl);
                 ctrl.stateChoiceButtons[i] = b;
                 ctrl.stateChoiceLabels[i] = lbl;
                 UnityEventTools.AddIntPersistentListener(b.onClick, ctrl.OnClickStateChoice, idx);
             }
 
-            ctrl.stateHintText = CreateText(panel.transform, "StateHint", "", uiFont, 24, new Color(0.86f, 0.86f, 0.96f));
+            ctrl.stateHintText = CreateText(panel.transform, "StateHint", "", uiFont, 24, WarmSubText);
             var shRect = ctrl.stateHintText.GetComponent<RectTransform>();
             shRect.anchorMin = new Vector2(0.05f, 0.02f);
             shRect.anchorMax = new Vector2(0.95f, 0.14f);
@@ -834,39 +874,39 @@ namespace DualCity.Editor
             panel.SetActive(false);
             ctrl.scenePanel = panel;
 
-            // ===== FIRST-LAUNCH DEVICE IDENTITY PICKER WITH HD PORTRAITS =====
+            // ===== WARM CHINESE FIRST-LAUNCH ROLE PICKER =====
             var pickerOverlay = new GameObject("RolePickerOverlay", typeof(RectTransform), typeof(Image));
             pickerOverlay.transform.SetParent(safeObj.transform, false);
             StretchFull(pickerOverlay.GetComponent<RectTransform>());
-            pickerOverlay.GetComponent<Image>().color = new Color(0.08f, 0.06f, 0.15f, 0.86f);
+            pickerOverlay.GetComponent<Image>().color = new Color(0.14f, 0.10f, 0.08f, 0.84f);
 
             var card = new GameObject("PickerCard", typeof(RectTransform), typeof(Image));
             card.transform.SetParent(pickerOverlay.transform, false);
             var cardImg = card.GetComponent<Image>();
-            cardImg.sprite = btnBg;
-            cardImg.color = new Color(1f, 1f, 1f, 0.98f);
+            cardImg.sprite = cardBg;
+            cardImg.type = Image.Type.Sliced;
+            cardImg.color = new Color(1.00f, 0.97f, 0.93f, 0.99f);
             var cardRect = card.GetComponent<RectTransform>();
             cardRect.anchorMin = new Vector2(0.08f, 0.28f);
             cardRect.anchorMax = new Vector2(0.92f, 0.72f);
             cardRect.offsetMin = Vector2.zero;
             cardRect.offsetMax = Vector2.zero;
 
-            var title = CreateText(card.transform, "Title", "Who holds this phone?", uiFont, 46, new Color(1f, 0.92f, 0.80f));
-            title.fontStyle = FontStyle.Bold;
+            var title = CreateText(card.transform, "Title", "谁拿着这台手机？", uiFont, 44, WarmInkCocoa);
             var tRect = title.GetComponent<RectTransform>();
             tRect.anchorMin = new Vector2(0.05f, 0.80f);
             tRect.anchorMax = new Vector2(0.95f, 0.95f);
             tRect.offsetMin = Vector2.zero;
             tRect.offsetMax = Vector2.zero;
 
-            var sub = CreateText(card.transform, "Subtitle", "Scenes, states & plane follow your side!", uiFont, 27, new Color(0.84f, 0.84f, 0.94f));
+            var sub = CreateText(card.transform, "Subtitle", "场景、状态与纸飞机方向都会跟随你的身份", uiFont, 25, WarmSubText);
             var sRect = sub.GetComponent<RectTransform>();
             sRect.anchorMin = new Vector2(0.05f, 0.70f);
             sRect.anchorMax = new Vector2(0.95f, 0.80f);
             sRect.offsetMin = Vector2.zero;
             sRect.offsetMax = Vector2.zero;
 
-            Button pickHz = CreateRoleChoiceButton(card.transform, "PickHZ", btnBg, hzPortrait, "Hangzhou", new Color(0.92f, 0.54f, 0.56f), uiFont);
+            Button pickHz = CreateRoleChoiceButton(card.transform, "PickHZ", cardBg, hzPortrait, "杭州", WarmCoralHz, uiFont);
             var hzR = pickHz.GetComponent<RectTransform>();
             hzR.anchorMin = new Vector2(0.07f, 0.10f);
             hzR.anchorMax = new Vector2(0.47f, 0.65f);
@@ -874,7 +914,7 @@ namespace DualCity.Editor
             hzR.offsetMax = Vector2.zero;
             UnityEventTools.AddVoidPersistentListener(pickHz.onClick, ctrl.SelectRoleHangzhou);
 
-            Button pickSg = CreateRoleChoiceButton(card.transform, "PickSG", btnBg, sgPortrait, "Singapore", new Color(0.40f, 0.74f, 0.84f), uiFont);
+            Button pickSg = CreateRoleChoiceButton(card.transform, "PickSG", cardBg, sgPortrait, "新加坡", WarmSageSg, uiFont);
             var sgR = pickSg.GetComponent<RectTransform>();
             sgR.anchorMin = new Vector2(0.53f, 0.10f);
             sgR.anchorMax = new Vector2(0.93f, 0.65f);
@@ -906,29 +946,30 @@ namespace DualCity.Editor
             return t;
         }
 
-        private static Button CreatePillButton(Transform parent, string name, Sprite bgSpr, string caption, Color tint, Font font, out Text labelText)
+        private static Button CreateWarmPillButton(Transform parent, string name, Sprite bgSpr, string caption, Color tint, Color textCol, Font font, out Text labelText)
         {
             var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             obj.transform.SetParent(parent, false);
             var img = obj.GetComponent<Image>();
             img.sprite = bgSpr;
+            img.type = Image.Type.Sliced;
             img.color = tint;
             var btn = obj.GetComponent<Button>();
             btn.targetGraphic = img;
 
-            labelText = CreateText(obj.transform, "Label", caption, font, 32, Color.white);
-            labelText.fontStyle = FontStyle.Bold;
+            labelText = CreateText(obj.transform, "Label", caption, font, 30, textCol);
             StretchFull(labelText.GetComponent<RectTransform>());
             return btn;
         }
 
-        private static Button CreatePixelIconButton(Transform parent, string name, Sprite bgSpr, Sprite iconSpr, string caption, Font font, out Text labelText)
+        private static Button CreateWarmIconButton(Transform parent, string name, Sprite bgSpr, Sprite iconSpr, string caption, Font font, out Text labelText)
         {
             var obj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             obj.transform.SetParent(parent, false);
             var bg = obj.GetComponent<Image>();
             bg.sprite = bgSpr;
-            bg.color = Color.white;
+            bg.type = Image.Type.Sliced;
+            bg.color = WarmCardCream;
             var btn = obj.GetComponent<Button>();
             btn.targetGraphic = bg;
 
@@ -938,15 +979,14 @@ namespace DualCity.Editor
             iconImg.sprite = iconSpr;
             iconImg.preserveAspect = true;
             var ir = iconObj.GetComponent<RectTransform>();
-            ir.anchorMin = new Vector2(0.18f, 0.36f);
-            ir.anchorMax = new Vector2(0.82f, 0.90f);
+            ir.anchorMin = new Vector2(0.24f, 0.36f);
+            ir.anchorMax = new Vector2(0.76f, 0.88f);
             ir.offsetMin = Vector2.zero;
             ir.offsetMax = Vector2.zero;
 
-            labelText = CreateText(obj.transform, "Caption", caption, font, 24, new Color(1f, 0.94f, 0.86f));
-            labelText.fontStyle = FontStyle.Bold;
+            labelText = CreateText(obj.transform, "Caption", caption, font, 27, WarmInkCocoa);
             var lr = labelText.GetComponent<RectTransform>();
-            lr.anchorMin = new Vector2(0.04f, 0.04f);
+            lr.anchorMin = new Vector2(0.04f, 0.06f);
             lr.anchorMax = new Vector2(0.96f, 0.36f);
             lr.offsetMin = Vector2.zero;
             lr.offsetMax = Vector2.zero;
@@ -959,6 +999,7 @@ namespace DualCity.Editor
             obj.transform.SetParent(parent, false);
             var bg = obj.GetComponent<Image>();
             bg.sprite = bgSpr;
+            bg.type = Image.Type.Sliced;
             bg.color = tint;
             var btn = obj.GetComponent<Button>();
             btn.targetGraphic = bg;
@@ -975,7 +1016,6 @@ namespace DualCity.Editor
             pr.offsetMax = Vector2.zero;
 
             var lbl = CreateText(obj.transform, "Label", caption, font, 34, Color.white);
-            lbl.fontStyle = FontStyle.Bold;
             var lr = lbl.GetComponent<RectTransform>();
             lr.anchorMin = new Vector2(0.05f, 0.04f);
             lr.anchorMax = new Vector2(0.95f, 0.26f);

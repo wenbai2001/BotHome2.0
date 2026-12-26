@@ -1,4 +1,20 @@
+/index.html
+  Cache-Control: no-cache
+
+/ServiceWorker.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+/Build/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /Build/*.br
+  Content-Encoding: br
+
+/Build/*.data.br
+  Content-Type: application/octet-stream
   Content-Encoding: br
 
 /Build/*.wasm.br
@@ -10,6 +26,10 @@
   Content-Encoding: br
 
 /Build/*.gz
+  Content-Encoding: gzip
+
+/Build/*.data.gz
+  Content-Type: application/octet-stream
   Content-Encoding: gzip
 
 /Build/*.wasm.gz

@@ -1,8 +1,11 @@
 /**
- * BotHome2.0 Free Cloudflare Worker (v1.0.0)
- * - Real-time Two-Phone Sync (Hangzhou <-> Singapore: scenes, poses, lamps, paper planes, pokes, notes, alarms, daily question)
- * - Exact 13:14:00 UTC+8 Daily iOS Lock-Screen Web Push (RFC 8292 VAPID ES256 + RFC 8291 aes128gcm, 100% pure Web Crypto API!)
- * - Zero npm dependencies — runs natively on Cloudflare Workers Free Tier ($0/month).
+ * BotHome2.0 Free Cloudflare Worker (v2.0.0)
+ * - Serves Unity 6 WebGL PWA Static Assets + Real-Time Two-Phone Sync on home.littlechickenwhite.dpdns.org
+ * - Daily UTC+8 Poke & Paper Plane Counters (synced between both phones, resets daily)
+ * - Built-in Dual Cron Triggers (zero UI button needed for weather):
+ *   1. 14 5 * * * (13:14:00 UTC+8): Daily 13:14 Heartbeat iOS Lock-Screen Push
+ *   2. 0 15 * * * (23:00:00 UTC+8): Nightly Tomorrow Weather & Care Reminder for each phone's own city!
+ * - Pure Web Crypto RFC 8292 (VAPID ES256) + RFC 8291 (aes128gcm) — zero npm dependencies.
  */
 
 const DAILY_QUESTIONS = [
@@ -92,28 +95,30 @@ function sanitizeRoomId(raw) {
   return clean || "default";
 }
 
+function defaultDailyStats(dateStr) {
+  return { date: dateStr, planeCount: 0, pokeCount: 0, hzPlanes: 0, sgPlanes: 0, hzPokes: 0, sgPokes: 0 };
+}
+
 function defaultRoomState(today) {
   const qIdx = Math.abs(today.dayNum) % DAILY_QUESTIONS.length;
   return {
-    hz: { scene: 0, state: 0, lampOn: true, updatedAt: 0 },
-    sg: { scene: 0, state: 0, lampOn: true, updatedAt: 0 },
+    hz: { scene: 0, state: 0, updatedAt: 0 },
+    sg: { scene: 0, state: 0, updatedAt: 0 },
     lastPlane: { id: 0, from: "", ts: 0 },
     lastPoke: { id: 0, from: "", ts: 0 },
     note: { text: "想你啦!", from: "", ts: 0 },
     anniversary: { startDate: "", nextMeetDate: "", custom1314Msg: "" },
-    pendingAlarm: { id: 0, from: "", to: "", time: "08:00", label: "早安叫早", accepted: true, ts: 0 },
+    dailyStats: defaultDailyStats(today.dateStr),
     dailyQuestion: { date: today.dateStr, questionIndex: qIdx, hzAnswer: "", sgAnswer: "", history: [] },
     subscriptions: { hz: null, sg: null },
   };
 }
 
-function ensureDailyQuestionCurrent(room, today) {
+function ensureDailyRecordsCurrent(room, today) {
   const qIdx = Math.abs(today.dayNum) % DAILY_QUESTIONS.length;
   if (!room.dailyQuestion) {
     room.dailyQuestion = { date: today.dateStr, questionIndex: qIdx, hzAnswer: "", sgAnswer: "", history: [] };
-    return;
-  }
-  if (room.dailyQuestion.date !== today.dateStr) {
+  } else if (room.dailyQuestion.date !== today.dateStr) {
     if (room.dailyQuestion.hzAnswer || room.dailyQuestion.sgAnswer) {
       const hist = Array.isArray(room.dailyQuestion.history) ? room.dailyQuestion.history : [];
       hist.unshift({
@@ -129,6 +134,10 @@ function ensureDailyQuestionCurrent(room, today) {
     room.dailyQuestion.hzAnswer = "";
     room.dailyQuestion.sgAnswer = "";
   }
+
+  if (!room.dailyStats || room.dailyStats.date !== today.dateStr) {
+    room.dailyStats = defaultDailyStats(today.dateStr);
+  }
 }
 
 function stripPrivateForClient(room) {
@@ -139,7 +148,7 @@ function stripPrivateForClient(room) {
     lastPoke: room.lastPoke,
     note: room.note,
     anniversary: room.anniversary,
-    pendingAlarm: room.pendingAlarm,
+    dailyStats: room.dailyStats,
     dailyQuestion: room.dailyQuestion,
     pushStatus: {
       hz: Boolean(room.subscriptions?.hz?.endpoint),
@@ -231,7 +240,7 @@ async function encryptWebPushPayload(subscription, payloadObj) {
   const cek = (await hmacSha256(prk, concatBytes(te.encode("Content-Encoding: aes128gcm\0"), new Uint8Array([1])))).slice(0, 16);
   const nonce = (await hmacSha256(prk, concatBytes(te.encode("Content-Encoding: nonce\0"), new Uint8Array([1])))).slice(0, 12);
 
-  const plain = concatBytes(te.encode(JSON.stringify(payloadObj)), new Uint8Array([2])); // RFC 8188 final record delimiter 0x02
+  const plain = concatBytes(te.encode(JSON.stringify(payloadObj)), new Uint8Array([2]));
   const aesKey = await crypto.subtle.importKey("raw", cek, { name: "AES-GCM" }, false, ["encrypt"]);
   const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aesKey, plain));
 
@@ -285,13 +294,83 @@ function build1314Payload(room, today) {
     : "💕 13:14 杭州 ↔ 新加坡心动时刻";
   const qSnippet = DAILY_QUESTIONS[qIdx].slice(0, 22);
   const body = `${quote}\n今日一问：${qSnippet}…`;
-  return { title, body, tag: `dualcity-1314-${today.dateStr}`, url: "./?trigger=1314" };
+  return { title, body, tag: `bothome-1314-${today.dateStr}`, url: "./?trigger=1314" };
+}
+
+// ===== BUILT-IN 23:00 TOMORROW WEATHER FORECAST PUSH (Open-Meteo, per protagonist's city) =====
+function describeWmoCode(code) {
+  if (code === 0) return { icon: "☀️", text: "晴朗", rain: false, storm: false, snow: false };
+  if (code <= 2) return { icon: "🌤️", text: "多云转晴", rain: false, storm: false, snow: false };
+  if (code === 3) return { icon: "☁️", text: "阴天", rain: false, storm: false, snow: false };
+  if (code === 45 || code === 48) return { icon: "🌫️", text: "有雾", rain: false, storm: false, snow: false };
+  if (code >= 51 && code <= 57) return { icon: "🌦️", text: "有小雨", rain: true, storm: false, snow: false };
+  if (code >= 61 && code <= 65) return { icon: "🌧️", text: code >= 65 ? "有大雨" : "有雨", rain: true, storm: false, snow: false };
+  if (code >= 66 && code <= 67) return { icon: "🌧️", text: "有冻雨", rain: true, storm: false, snow: false };
+  if (code >= 71 && code <= 77) return { icon: "❄️", text: "有降雪", rain: false, storm: false, snow: true };
+  if (code >= 80 && code <= 82) return { icon: "🌦️", text: "有阵雨", rain: true, storm: false, snow: false };
+  if (code >= 85 && code <= 86) return { icon: "❄️", text: "有阵雪", rain: false, storm: false, snow: true };
+  if (code >= 95) return { icon: "⛈️", text: "有雷阵雨", rain: true, storm: true, snow: false };
+  return { icon: "🌤️", text: "多云", rain: false, storm: false, snow: false };
+}
+
+async function fetchTomorrowWeatherPayload(role, today) {
+  const isHz = role === "hz";
+  const cityName = isHz ? "杭州" : "新加坡";
+  const lat = isHz ? "30.2741" : "1.3521";
+  const lon = isHz ? "120.1551" : "103.8198";
+  const tz = isHz ? "Asia%2FShanghai" : "Asia%2FSingapore";
+  const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=${tz}&forecast_days=2`;
+
+  try {
+    const res = await fetch(apiUrl);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    const d = data.daily || {};
+    const idx = (d.weather_code && d.weather_code.length > 1) ? 1 : 0;
+    const code = Number(d.weather_code?.[idx] ?? 2);
+    const tmax = Math.round(Number(d.temperature_2m_max?.[idx] ?? 24));
+    const tmin = Math.round(Number(d.temperature_2m_min?.[idx] ?? 16));
+    const pop = Math.round(Number(d.precipitation_probability_max?.[idx] ?? 0));
+    const info = describeWmoCode(code);
+
+    const tips = [];
+    if (info.storm) {
+      tips.push("出门务必带伞，雷雨时段尽量少在户外逗留");
+    } else if (info.rain || pop >= 50) {
+      tips.push(`降水概率 ${pop}%，出门记得带伞、注意防滑`);
+    } else if (info.snow) {
+      tips.push("路面容易结冰打滑，出门穿暖和点注意脚下");
+    }
+
+    if (tmin <= 8) {
+      tips.push("天气偏冷，多穿件厚外套别着凉");
+    } else if (tmax >= 32) {
+      tips.push("白天比较热、紫外线强，记得防晒和多喝水");
+    } else if (tmax - tmin >= 10) {
+      tips.push("早晚温差较大，建议带件薄外套方便穿脱");
+    }
+
+    if (tips.length === 0) {
+      tips.push("温度很舒服，祝你明天心情也一样好");
+    }
+
+    const title = `${info.icon} 晚安 · ${cityName}明天${info.text}（${tmin}°~${tmax}°）`;
+    const body = `${tips.join("；")}。23:00 啦，早点休息晚安好梦 🌙`;
+    return { title, body, tag: `bothome-weather-${role}-${today.dateStr}`, url: "./" };
+  } catch (_) {
+    return {
+      title: `🌙 晚安 · ${cityName}明日天气贴心提醒`,
+      body: "23:00 啦，记得看看明天天气增减衣物，早点休息晚安好梦~",
+      tag: `bothome-weather-${role}-${today.dateStr}`,
+      url: "./",
+    };
+  }
 }
 
 async function loadRoom(env, roomId, today) {
   const raw = await env.DUALCITY_KV.get(`room:${roomId}`);
   const room = raw ? JSON.parse(raw) : defaultRoomState(today);
-  ensureDailyQuestionCurrent(room, today);
+  ensureDailyRecordsCurrent(room, today);
   return room;
 }
 
@@ -315,7 +394,7 @@ export default {
     if (url.pathname === "/health" || (url.pathname === "/" && !env.ASSETS)) {
       return jsonResp({
         ok: true,
-        service: "BotHome2.0 Sync & 13:14 Web Push",
+        service: "BotHome2.0 Sync, 13:14 & 23:00 Weather Push",
         utc8Date: today.dateStr,
         utc8Time: today.timeStr,
         vapidConfigured: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
@@ -326,7 +405,14 @@ export default {
       return jsonResp({ publicKey: env.VAPID_PUBLIC_KEY || "" }, 200, request);
     }
 
+    if (url.pathname === "/api/weather-preview" && request.method === "GET") {
+      const role = url.searchParams.get("role") === "sg" ? "sg" : "hz";
+      const payload = await fetchTomorrowWeatherPayload(role, today);
+      return jsonResp(payload, 200, request);
+    }
+
     if (!env.DUALCITY_KV) {
+      if (env.ASSETS) return env.ASSETS.fetch(request);
       return jsonResp({ ok: false, error: "DUALCITY_KV namespace is not bound" }, 500, request);
     }
 
@@ -355,13 +441,23 @@ export default {
       const body = await request.json().catch(() => ({}));
       const room = await loadRoom(env, roomId, today);
       const payload = build1314Payload(room, today);
-      payload.tag = `dualcity-test-${Date.now()}`;
+      payload.tag = `bothome-test-${Date.now()}`;
       const targetRoles = body.role === "hz" || body.role === "sg" ? [body.role] : ["hz", "sg"];
       const results = {};
       for (const r of targetRoles) {
         results[r] = await sendWebPush(env, room.subscriptions?.[r], payload);
       }
       return jsonResp({ ok: true, results }, 200, request);
+    }
+
+    if (url.pathname === "/api/push/test-weather" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const role = body.role === "sg" ? "sg" : "hz";
+      const room = await loadRoom(env, roomId, today);
+      const payload = await fetchTomorrowWeatherPayload(role, today);
+      payload.tag = `bothome-weather-test-${Date.now()}`;
+      const res = await sendWebPush(env, room.subscriptions?.[role], payload);
+      return jsonResp({ ok: true, payload, result: res }, 200, request);
     }
 
     if (url.pathname === "/api/sync" && request.method === "POST") {
@@ -375,30 +471,35 @@ export default {
       const pushQueue = [];
 
       if (patch.myState && typeof patch.myState === "object") {
-        const cur = room[role] || { scene: 0, state: 0, lampOn: true, updatedAt: 0 };
+        const cur = room[role] || { scene: 0, state: 0, updatedAt: 0 };
         if (typeof patch.myState.scene === "number") cur.scene = patch.myState.scene;
         if (typeof patch.myState.state === "number") cur.state = patch.myState.state;
-        if (typeof patch.myState.lampOn === "boolean") cur.lampOn = patch.myState.lampOn;
         cur.updatedAt = nowMs;
         room[role] = cur;
       }
 
       if (patch.plane) {
         room.lastPlane = { id: nowMs, from: role, ts: nowMs };
+        room.dailyStats.planeCount = (room.dailyStats.planeCount || 0) + 1;
+        if (role === "hz") room.dailyStats.hzPlanes = (room.dailyStats.hzPlanes || 0) + 1;
+        else room.dailyStats.sgPlanes = (room.dailyStats.sgPlanes || 0) + 1;
         pushQueue.push({
-          title: `✈️ ${fromName}向你放飞了纸飞机！`,
-          body: "跨过 3,580 km 的思念正在飞来，快打开双城小窝接住~",
-          tag: "dualcity-plane",
+          title: `✈️ ${fromName}向你放飞了第 ${room.dailyStats.planeCount} 架纸飞机！`,
+          body: "跨过 3,580 km 的思念正在飞来，快打开 BotHome2.0 接住~",
+          tag: "bothome-plane",
           url: "./",
         });
       }
 
       if (patch.poke) {
         room.lastPoke = { id: nowMs, from: role, ts: nowMs };
+        room.dailyStats.pokeCount = (room.dailyStats.pokeCount || 0) + 1;
+        if (role === "hz") room.dailyStats.hzPokes = (room.dailyStats.hzPokes || 0) + 1;
+        else room.dailyStats.sgPokes = (room.dailyStats.sgPokes || 0) + 1;
         pushQueue.push({
-          title: `💕 ${fromName}的 TA 戳了戳你`,
+          title: `💕 ${fromName}的 TA 戳了戳你（今日第 ${room.dailyStats.pokeCount} 次）`,
           body: "隔着屏幕拍了拍你的肩膀，快去回戳一下吧~",
-          tag: "dualcity-poke",
+          tag: "bothome-poke",
           url: "./",
         });
       }
@@ -409,7 +510,7 @@ export default {
         pushQueue.push({
           title: `📝 ${fromName}给你贴了新便利贴`,
           body: cleanNote,
-          tag: "dualcity-note",
+          tag: "bothome-note",
           url: "./",
         });
       }
@@ -422,25 +523,6 @@ export default {
         };
       }
 
-      if (patch.alarm && typeof patch.alarm === "object" && patch.alarm.time) {
-        const timeStr = String(patch.alarm.time).slice(0, 5);
-        const label = String(patch.alarm.label || "早安叫早").slice(0, 30);
-        const toRole = patch.alarm.to === "hz" || patch.alarm.to === "sg" ? patch.alarm.to : partnerRole;
-        room.pendingAlarm = { id: nowMs, from: role, to: toRole, time: timeStr, label, accepted: false, ts: nowMs };
-        if (toRole === partnerRole) {
-          pushQueue.push({
-            title: `⏰ ${fromName}给你设了 ${timeStr} 叫早闹钟`,
-            body: `「${label}」— 点开小窝一键写入 iPhone 系统时钟！`,
-            tag: "dualcity-alarm",
-            url: "./?open=alarm",
-          });
-        }
-      }
-
-      if (patch.alarmAccept && room.pendingAlarm) {
-        room.pendingAlarm.accepted = true;
-      }
-
       if (typeof patch.dailyAnswer === "string" && patch.dailyAnswer.trim()) {
         const ans = patch.dailyAnswer.trim().slice(0, 200);
         if (role === "hz") room.dailyQuestion.hzAnswer = ans;
@@ -449,7 +531,7 @@ export default {
         pushQueue.push({
           title: bothDone ? "🔓 今日一问双人答案已解锁！" : `💌 ${fromName}已回答今日一问`,
           body: bothDone ? "两人都写完啦，快打开小窝看看 TA 写了什么~" : "快写下你的回答，一起解锁今天的双向盲盒！",
-          tag: "dualcity-daily",
+          tag: "bothome-daily",
           url: "./?open=daily",
         });
       }
@@ -480,21 +562,35 @@ export default {
     return jsonResp({ ok: false, error: "Not found" }, 404, request);
   },
 
-  // Runs every day at 05:14 UTC = 13:14:00 UTC+8 sharp!
+  // Dual scheduled triggers:
+  // 1) "14 5 * * *" = 13:14:00 UTC+8 -> Daily 13:14 Heartbeat Reminder
+  // 2) "0 15 * * *" = 23:00:00 UTC+8 -> Nightly Tomorrow Weather & Care Reminder for each phone's own city!
   async scheduled(event, env, ctx) {
     if (!env.DUALCITY_KV || !env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return;
     const today = getUtc8DateParts();
     const rawIdx = await env.DUALCITY_KV.get("rooms:index");
     const roomIds = rawIdx ? JSON.parse(rawIdx) : [];
+    const isNightWeather = event.cron === "0 15 * * *" || new Date().getUTCHours() === 15;
 
     ctx.waitUntil((async () => {
+      // Pre-fetch tomorrow's weather once for HZ & SG if 23:00 trigger
+      let weatherPayloads = null;
+      if (isNightWeather) {
+        const [hzW, sgW] = await Promise.all([
+          fetchTomorrowWeatherPayload("hz", today),
+          fetchTomorrowWeatherPayload("sg", today),
+        ]);
+        weatherPayloads = { hz: hzW, sg: sgW };
+      }
+
       for (const roomId of roomIds) {
         const room = await loadRoom(env, roomId, today);
-        const payload = build1314Payload(room, today);
+        const p1314 = isNightWeather ? null : build1314Payload(room, today);
         let dirty = false;
         for (const r of ["hz", "sg"]) {
           const sub = room.subscriptions?.[r];
           if (!sub) continue;
+          const payload = isNightWeather ? weatherPayloads[r] : p1314;
           const res = await sendWebPush(env, sub, payload).catch(() => ({ ok: false }));
           if (res.expired) {
             room.subscriptions[r] = null;

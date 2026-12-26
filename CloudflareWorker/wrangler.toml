@@ -14,9 +14,10 @@ directory = "../Build/CfStatic"
 binding = "ASSETS"
 run_worker_first = ["/api/*", "/health"]
 
-# Every day at 05:14 UTC = 13:14:00 UTC+8 (Hangzhou & Singapore are BOTH UTC+8, zero DST!)
+# 1) 05:14 UTC = 13:14:00 UTC+8 (Daily 13:14 Heartbeat Reminder)
+# 2) 15:00 UTC = 23:00:00 UTC+8 (Nightly 23:00 Tomorrow Weather Forecast for each phone's city!)
 [triggers]
-crons = ["14 5 * * *"]
+crons = ["14 5 * * *", "0 15 * * *"]
 
 # Create your free KV namespace once via:
 #   npx wrangler kv namespace create DUALCITY_KV
