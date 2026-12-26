@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>BotHome2.0</title>
+
+  <!-- iOS PWA Fullscreen Standalone -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BotHome2.0">
+  <meta name="theme-color" content="#241b17">
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #241b17;
+      overscroll-behavior: none;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+    }
+    #safe-area-probe {
+      position: fixed;
+      inset: 0;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      pointer-events: none;
+      visibility: hidden;
+    }
+    #unity-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #241b17;
+    }
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
+      background: linear-gradient(180deg, #3a2a22 0%, #2a1e18 55%, #211814 100%);
+      color: #fff6ec;
+      z-index: 60;
+      transition: opacity 0.4s ease;
+    }
+    #loading-screen.hidden { opacity: 0; pointer-events: none; }
+    .logo-badge {
+      width: 74px; height: 74px; border-radius: 22px;
+      background: url("icon.png") center/cover no-repeat, linear-gradient(135deg, #f3a683, #78bfa6);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35); margin-bottom: 18px;
+      border: 2px solid rgba(255, 224, 186, 0.38);
+    }
+    .title { font-size: 21px; font-weight: 700; letter-spacing: 2px; margin-bottom: 6px; color: #ffe8cc; }
+    .subtitle { font-size: 13px; color: rgba(255, 240, 224, 0.78); margin-bottom: 22px; }
+    .bar-bg { width: 220px; height: 8px; border-radius: 999px; background: rgba(255, 232, 206, 0.16); overflow: hidden; }
+    #bar-fill {
+      width: 0%; height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #f7c58a, #f08a72, #7bc4ae); transition: width 0.12s linear;
+    }
+    #loading-text { margin-top: 12px; font-size: 12px; color: rgba(255, 240, 224, 0.78); }
+
+    /* Warm Milk-Tea Floating Love & Daily Counter Pill cleanly positioned below TopBanner */
+    #love-pill {
+      position: fixed;
+      top: calc(env(safe-area-inset-top) + 7.2vh);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 24;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      max-width: 92vw;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(255, 246, 234, 0.92);
+      border: 1.5px solid rgba(186, 134, 96, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #4c3429;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(36, 24, 18, 0.25);
+      cursor: pointer;
+    }
+    #love-pill.visible { display: flex; }
+    .sync-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #c7b4a4; flex-shrink: 0;
+    }
+    .sync-dot.online { background: #52b798; box-shadow: 0 0 6px rgba(82, 183, 152, 0.8); }
+    .pill-badge {
+      padding: 1px 7px; border-radius: 999px;
+      background: linear-gradient(90deg, #f09474, #e57a6c);
+      color: #fffaf4; font-size: 11px; font-weight: 700;
+    }
+
+    #note-toast {
+      position: fixed;
+      top: calc(env(safe-area-inset-top) + 12.2vh);
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 88vw;
+      padding: 9px 15px;
+      border-radius: 16px;
+      background: rgba(255, 247, 232, 0.97);
+      border: 1px solid rgba(212, 162, 118, 0.55);
+      color: #462f24;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(32, 20, 14, 0.30);
+      z-index: 50;
+      display: none;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    /* Warm Milk-Tea Cream Bottom Sheets */
+    .dc-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(26, 18, 14, 0.58);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 45;
+      padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+    }
+    .dc-modal.open { display: flex; }
+    .dc-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 82vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #fff8ef;
+      border: 1.5px solid rgba(196, 148, 108, 0.48);
+      border-radius: 24px;
+      padding: 16px 16px 18px;
+      color: #462f24;
+      box-shadow: 0 18px 46px rgba(24, 15, 10, 0.42);
+    }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .sheet-title { font-size: 16px; font-weight: 700; color: #543729; }
+    .sheet-close {
+      border: none; background: #efe0ce; color: #5c4032;
+      border-radius: 999px; width: 30px; height: 30px; font-size: 16px; cursor: pointer;
+    }
+    .tabs {
+      display: flex; gap: 8px; margin-bottom: 12px;
+      background: #f3e5d5; padding: 4px; border-radius: 13px;
+    }
+    .tab-btn {
+      flex: 1; border: none; border-radius: 10px; padding: 8px 6px;
+      background: transparent; color: #7a5c4c; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(90deg, #ee9472, #e47868);
+      color: #fffaf5;
+    }
+    .card-box {
+      background: #fffdf9;
+      border: 1px solid #ead8c4;
+      border-radius: 15px;
+      padding: 12px;
+      margin-bottom: 11px;
+    }
+    .card-label { font-size: 12px; color: #b46a49; font-weight: 700; margin-bottom: 6px; }
+    .question-text { font-size: 15px; line-height: 1.55; font-weight: 600; color: #432c22; }
+    .dc-input, .dc-textarea {
+      width: 100%; border-radius: 12px;
+      border: 1px solid #dfc8b0;
+      background: #fffaf3;
+      color: #3f2a20; font-size: 15px; padding: 10px 12px; outline: none;
+      user-select: text; -webkit-user-select: text;
+    }
+    .dc-textarea { min-height: 76px; resize: none; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+    .btn {
+      border: none; border-radius: 12px; padding: 10px 14px;
+      font-size: 14px; font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .btn-primary { background: linear-gradient(90deg, #f09572, #e47768); color: #fff; }
+    .btn-teal { background: linear-gradient(90deg, #6ab8a0, #559f89); color: #fff; }
+    .btn-gold { background: linear-gradient(90deg, #f4ba68, #e69d49); color: #3a230b; }
+    .btn-soft { background: #efe1d0; color: #593e30; }
+    .btn-block { width: 100%; margin-top: 8px; }
+    .answer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .answer-card {
+      background: #fbf2e7; border: 1px solid #ecd9c4; border-radius: 12px; padding: 10px;
+      font-size: 13px; line-height: 1.45; color: #473025;
+    }
+    .answer-locked { filter: blur(5px); opacity: 0.55; pointer-events: none; }
+    .hint-small { font-size: 12px; color: #826252; line-height: 1.55; margin-top: 6px; }
+    .stats-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+    }
+    .stat-tile {
+      background: #fbf2e7; border: 1px solid #ecd9c4; border-radius: 12px;
+      padding: 10px; text-align: center;
+    }
+    .stat-num { font-size: 22px; font-weight: 800; color: #df745d; }
+    .stat-lbl { font-size: 12px; color: #826252; margin-top: 2px; }
+
+    /* 13:14 Warm Honey-Gold Celebration Card */
+    #celebration-1314 {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(28, 19, 14, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 55;
+      padding: 20px;
+    }
+    #celebration-1314.open { display: flex; }
+    .c1314-card {
+      width: 100%; max-width: 380px;
+      background: linear-gradient(160deg, #fff9f0, #fdecd8);
+      border: 2px solid #e8b07b;
+      border-radius: 26px; padding: 22px 18px 18px;
+      text-align: center; color: #493126;
+      box-shadow: 0 20px 56px rgba(32, 18, 10, 0.42);
+    }
+    .c1314-time {
+      font-size: 46px; font-weight: 800; letter-spacing: 3px;
+      background: linear-gradient(90deg, #e78a52, #df6862);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .c1314-sub { font-size: 13px; color: #8f6048; margin: 4px 0 12px; font-weight: 600; }
+    .c1314-quote {
+      font-size: 15px; line-height: 1.65; color: #452e23;
+      background: #fffdf9; border: 1px solid #efd8bf; border-radius: 14px; padding: 12px; margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div id="safe-area-probe"></div>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+
+  <div id="loading-screen">
+    <div class="logo-badge"></div>
+    <div class="title">BotHome2.0</div>
+    <div class="subtitle">杭州 &harr; 新加坡 · 温暖双城小窝</div>
+    <div class="bar-bg"><div id="bar-fill"></div></div>
+    <div id="loading-text">正在打开小窝... 0%</div>
+  </div>
+
+  <!-- Warm Floating Love + Daily Counter + 13:14 Pill -->
+  <div id="love-pill" title="点击查看 13:14 时刻、恋爱倒计时与推送设置">
+    <span class="sync-dot" id="sync-dot"></span>
+    <span id="love-pill-text">杭州 ↔ 新加坡 · ✈️ 0 · 💕 0</span>
+    <span class="pill-badge" id="love-pill-badge">13:14</span>
+  </div>
+
+  <div id="note-toast"></div>
+
+  <!-- 1. Daily Question (Blind Reveal) + Sticky Note Modal -->
+  <div class="dc-modal" id="daily-modal">
+    <div class="dc-sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">💌 双城互动 · 今日一问 & 便利贴</div>
+        <button class="sheet-close" data-close="daily-modal">&times;</button>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-daily-q">今日一问（盲盒）</button>
+        <button class="tab-btn" id="tab-daily-note">冰箱便利贴</button>
+      </div>
+
+      <div id="pane-daily-q">
+        <div class="card-box">
+          <div class="card-label" id="dq-date-label">今日一问</div>
+          <div class="question-text" id="dq-question-text"></div>
+        </div>
+        <div class="card-box">
+          <div class="card-label" id="dq-my-label">写下你的回答（双方答完同时解锁）</div>
+          <textarea class="dc-textarea" id="dq-answer-input" maxlength="200" placeholder="写点只给 TA 看的真心话..."></textarea>
+          <button class="btn btn-primary btn-block" id="dq-submit-btn">提交回答并封存盲盒</button>
+        </div>
+        <div class="card-box">
+          <div class="card-label" id="dq-reveal-status">盲盒状态</div>
+          <div class="answer-grid">
+            <div class="answer-card">
+              <div class="card-label">🏙️ 杭州的回答</div>
+              <div id="dq-hz-ans">尚未回答</div>
+            </div>
+            <div class="answer-card">
+              <div class="card-label">🌴 新加坡的回答</div>
+              <div id="dq-sg-ans">尚未回答</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="pane-daily-note" style="display:none;">
+        <div class="card-box">
+          <div class="card-label" id="note-modal-title">贴一张冰箱便利贴</div>
+          <textarea class="dc-textarea" id="note-input" maxlength="80" placeholder="写一句想对 TA 说的话..."></textarea>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn btn-soft" data-close="daily-modal">取消</button>
+            <button class="btn btn-primary" id="note-confirm">贴上去</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 13:14 Moment, Today Stats, Anniversary Countdowns & Push Hub -->
+  <div class="dc-modal" id="love1314-modal">
+    <div class="dc-sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">💕 13:14 心动时刻 · 今日互动 · 推送设置</div>
+        <button class="sheet-close" data-close="love1314-modal">&times;</button>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-tile">
+          <div class="stat-num" id="stat-plane-num">0</div>
+          <div class="stat-lbl">今日放飞纸飞机 ✈️</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-num" id="stat-poke-num">0</div>
+          <div class="stat-lbl">今日跨城戳一戳 💕</div>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="card-label">每天 13:14 心动提醒 & 23:00 明日天气贴心推送</div>
+        <div class="hint-small" id="next-1314-countdown" style="color:#5a3b2c;font-weight:600;margin-top:0;"></div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn btn-gold" id="btn-preview-1314">预览 13:14 动画 ✨</button>
+          <button class="btn btn-soft" id="btn-test-push">测锁屏推送 🔔</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="card-label">恋爱天数 & 下次见面倒计时（双机同步）</div>
+        <div class="row" style="margin-bottom:8px;">
+          <div>
+            <div class="hint-small" style="margin:0 0 4px;">在一起的日期</div>
+            <input class="dc-input" type="date" id="ann-start-date">
+          </div>
+          <div>
+            <div class="hint-small" style="margin:0 0 4px;">下次见面日期</div>
+            <input class="dc-input" type="date" id="ann-meet-date">
+          </div>
+        </div>
+        <input class="dc-input" type="text" id="ann-custom-msg" maxlength="60" placeholder="自定义 13:14 专属情话（留空每天自动轮换）">
+        <button class="btn btn-primary btn-block" id="btn-save-ann">保存纪念日设置</button>
+      </div>
+
+      <div class="card-box">
+        <div class="card-label">双机实时联机 & iOS 锁屏推送</div>
+        <div class="row" style="margin-bottom:8px;">
+          <input class="dc-input" type="text" id="sync-room-code" maxlength="36" placeholder="双人房间口令（默认 hz-sg-1314）">
+          <button class="btn btn-teal" id="btn-save-sync" style="flex:0 0 84px;">同步</button>
+        </div>
+        <button class="btn btn-primary btn-block" id="btn-enable-push">开启 iOS 锁屏推送（含 13:14 与 23:00 天气）</button>
+        <div class="hint-small" id="sync-status-hint">开启后每天 13:14 准时心动提醒，每晚 23:00 自动推送你所在城市的明日天气与出行注意。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 13:14 Warm Celebration Card -->
+  <div id="celebration-1314">
+    <div class="c1314-card">
+      <div class="c1314-time">13:14</div>
+      <div class="c1314-sub" id="c1314-meta">杭州 ↔ 新加坡 · 3,580 km 同一秒想你</div>
+      <div class="c1314-quote" id="c1314-quote">13:14 一生一世，隔着山海也在同一秒想你 💕</div>
+      <div class="row">
+        <button class="btn btn-primary" id="c1314-plane-btn">扔 13:14 纸飞机 ✈️</button>
+        <button class="btn btn-teal" id="c1314-daily-btn">答今日一问 💌</button>
+      </div>
+      <button class="btn btn-soft btn-block" id="c1314-close-btn">收下这份心动 ✨</button>
+    </div>
+  </div>
+
+  <script>
+    const DAILY_QUESTIONS = [
+      "如果此刻能瞬间传送到对方身边 1 小时，你最想一起做什么？",
+      "今天有没有哪一个瞬间，让你突然很想念对方？",
+      "下次见面，第一顿饭你想和 TA 一起吃什么？",
+      "用一个词形容你眼里的 TA，为什么是这个词？",
+      "你最喜欢 TA 身上哪一个小习惯或小动作？",
+      "如果周末两人关掉手机宅在家里一整天，你会怎么安排？",
+      "回忆一下，让你心动到心跳加速的一个瞬间是什么？",
+      "给明天的自己和 TA 许一个小愿望吧~",
+      "杭州和新加坡之间如果有一扇任意门，你最想把门安在哪个角落？",
+      "今天天气怎么样？心情打几分（1-10分）？",
+      "有没有一首歌，每次听到都会立刻想起 TA？",
+      "如果一起去旅行不限预算，你第一个想去的地方是哪里？",
+      "你觉得两人在一起后，自己最大的变化是什么？",
+      "如果可以给 TA 颁一个搞笑奖项，你想颁什么奖？",
+      "睡前最后一件想对 TA 说的话是什么？",
+      "你最期待下次见面时，一起去打卡的哪件小事？",
+      "如果现在一起看一场电影，你会选哪一部？",
+      "TA 做过哪件看似很小、但让你记了很久的暖心事？",
+      "如果能养一只属于你们的小宠物，想养什么、叫什么名字？",
+      "今天吃到最好吃的东西是什么？想不想带 TA 一起吃？",
+      "你最喜欢 TA 穿什么风格的衣服或什么表情？",
+      "如果给你们未来的小家选一个必备角落，你最想要什么？",
+      "最近有没有一件小成就或者开心事想跟 TA 炫耀？",
+      "异地的时候，什么方式最能让你觉得 TA 就在身边？",
+      "用三句话夸夸今天的 TA 吧！",
+      "如果明天放假一天，最想和 TA 早上睡到几点再干嘛？",
+      "你手机里最舍不得删掉的一张关于 TA 的照片是什么画面？",
+      "如果两人一起学一项新技能，你想学什么？",
+      "对未来一年里的我们，你最期待实现哪一件事？",
+      "此时此刻，想给屏幕那头的 TA 一个拥抱还是一个脑瓜崩？",
+    ];
+
+    const ROMANTIC_1314_QUOTES = [
+      "13:14 一生一世，隔着 3,580 km 也在同一秒想你 💕",
+      "叮咚！杭州 ↔ 新加坡 13:14 心动同步时间到 ✨",
+      "无论西湖微风还是滨海湾晚霞，13:14 这一刻只属于我们 ✈️",
+      "今天也是认真喜欢你的一天，快点开小窝看看 TA 在干嘛~",
+      "13:14 准点报到！给对面的 TA 扔一架纸飞机吧 💌",
+      "同在 UTC+8 的这一分钟，全世界只有我们的小窝在发光 🌟",
+    ];
+
+    let swReg = null;
+    if ("serviceWorker" in navigator && window.isSecureContext) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("ServiceWorker.js").then((reg) => { swReg = reg; }).catch(() => {});
+      });
+      navigator.serviceWorker.addEventListener("message", (ev) => {
+        if (ev.data && ev.data.type === "DUALCITY_NOTIFICATION_CLICK") handleDeepLink(ev.data.url);
+      });
+    }
+
+    // Measure REAL iOS Standalone PWA env(safe-area-inset-top/bottom) and sync into Unity to prevent upward shift!
+    function sendRealSafeAreaToUnity() {
+      if (!window.unityInstance) return;
+      const probe = document.getElementById("safe-area-probe");
+      if (!probe || window.innerHeight <= 0) return;
+      const cs = getComputedStyle(probe);
+      const topPx = parseFloat(cs.paddingTop) || 0;
+      const botPx = parseFloat(cs.paddingBottom) || 0;
+      const topRatio = (topPx / window.innerHeight).toFixed(5);
+      const botRatio = (botPx / window.innerHeight).toFixed(5);
+      window.unityInstance.SendMessage("DualCityManager", "ApplyWebSafeAreaInsets", `${topRatio},${botRatio}`);
+    }
+    window.addEventListener("resize", () => setTimeout(sendRealSafeAreaToUnity, 100));
+    window.addEventListener("orientationchange", () => setTimeout(sendRealSafeAreaToUnity, 250));
+
+    function getUtc8Parts(now = new Date()) {
+      const u = new Date(now.getTime() + 8 * 3600 * 1000);
+      const y = u.getUTCFullYear();
+      const m = String(u.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(u.getUTCDate()).padStart(2, "0");
+      const hh = u.getUTCHours(), mm = u.getUTCMinutes(), ss = u.getUTCSeconds();
+      const dayNum = Math.floor(Date.UTC(y, u.getUTCMonth(), u.getUTCDate()) / 86400000);
+      return { dateStr: `${y}-${m}-${d}`, hh, mm, ss, dayNum };
+    }
+
+    function daysBetween(a, b) {
+      if (!a || !b) return null;
+      const pa = a.split("-").map(Number), pb = b.split("-").map(Number);
+      if (pa.length !== 3 || pb.length !== 3) return null;
+      const ta = Date.UTC(pa[0], pa[1] - 1, pa[2]), tb = Date.UTC(pb[0], pb[1] - 1, pb[2]);
+      return (Number.isNaN(ta) || Number.isNaN(tb)) ? null : Math.round((tb - ta) / 86400000);
+    }
+
+    const FALLBACK_WORKER_URL = "https://home.littlechickenwhite.dpdns.org";
+    const isCustomEdgeHost = !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname)
+      && !window.location.hostname.endsWith(".github.io");
+    const initialWorkerUrl = isCustomEdgeHost ? window.location.origin : FALLBACK_WORKER_URL;
+
+    const store = {
+      role: localStorage.getItem("dc_role") || "hz",
+      workerUrl: initialWorkerUrl,
+      roomCode: localStorage.getItem("dc_room_code") || "hz-sg-1314",
+      anniversary: JSON.parse(localStorage.getItem("dc_anniversary") || '{"startDate":"","nextMeetDate":"","custom1314Msg":""}'),
+      dailyQuestion: JSON.parse(localStorage.getItem("dc_daily_q") || "null"),
+      dailyStats: JSON.parse(localStorage.getItem("dc_daily_stats") || "null"),
+      online: false,
+      pushStatus: { hz: false, sg: false },
+      lastSeenPlaneId: Number(localStorage.getItem("dc_last_plane_id") || 0),
+      lastSeenPokeId: Number(localStorage.getItem("dc_last_poke_id") || 0),
+      lastSeenNoteTs: Number(localStorage.getItem("dc_last_note_ts") || 0),
+      noteCbObj: "DualCityManager",
+      noteCbMethod: "OnNoteSubmitted",
+    };
+
+    (function readUrlConfig() {
+      const p = new URLSearchParams(window.location.search);
+      const r = p.get("room");
+      const role = (p.get("role") || "").toLowerCase();
+      if (r) { store.roomCode = r.trim(); localStorage.setItem("dc_room_code", store.roomCode); }
+      if (role === "hz" || role === "hangzhou") { store.role = "hz"; localStorage.setItem("dc_role", "hz"); }
+      if (role === "sg" || role === "singapore") { store.role = "sg"; localStorage.setItem("dc_role", "sg"); }
+    })();
+
+    function ensureLocalDailyRecords() {
+      const t = getUtc8Parts();
+      const qIdx = Math.abs(t.dayNum) % DAILY_QUESTIONS.length;
+      if (!store.dailyQuestion || store.dailyQuestion.date !== t.dateStr) {
+        store.dailyQuestion = { date: t.dateStr, questionIndex: qIdx, hzAnswer: "", sgAnswer: "" };
+        localStorage.setItem("dc_daily_q", JSON.stringify(store.dailyQuestion));
+      }
+      if (!store.dailyStats || store.dailyStats.date !== t.dateStr) {
+        store.dailyStats = { date: t.dateStr, planeCount: 0, pokeCount: 0 };
+        localStorage.setItem("dc_daily_stats", JSON.stringify(store.dailyStats));
+      }
+    }
+    ensureLocalDailyRecords();
+
+    const toastEl = document.getElementById("note-toast");
+    let toastTimer = null;
+    window.DualCityShowToast = function (text) {
+      if (!text) return;
+      toastEl.textContent = text;
+      toastEl.style.display = "block";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.style.display = "none"; }, 4000);
+    };
+
+    function openModal(id) {
+      document.querySelectorAll(".dc-modal").forEach((m) => m.classList.remove("open"));
+      const el = document.getElementById(id);
+      if (el) el.classList.add("open");
+    }
+    function closeAllModals() {
+      document.querySelectorAll(".dc-modal").forEach((m) => m.classList.remove("open"));
+    }
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const el = document.getElementById(btn.getAttribute("data-close"));
+        if (el) el.classList.remove("open");
+      });
+    });
+    document.querySelectorAll(".dc-modal").forEach((m) => {
+      m.addEventListener("click", (e) => { if (e.target === m) m.classList.remove("open"); });
+    });
+
+    function updateLovePillAndCountdowns() {
+      ensureLocalDailyRecords();
+      const t = getUtc8Parts();
+      const ann = store.anniversary || {};
+      const together = daysBetween(ann.startDate, t.dateStr);
+      const meetLeft = daysBetween(t.dateStr, ann.nextMeetDate);
+
+      const parts = [];
+      if (together !== null && together >= 0) parts.push(`在一起 ${together + 1} 天`);
+      if (meetLeft !== null && meetLeft >= 0) parts.push(meetLeft === 0 ? "今天见面!" : `距见面 ${meetLeft} 天`);
+      const pc = store.dailyStats.planeCount || 0;
+      const pk = store.dailyStats.pokeCount || 0;
+      parts.push(`✈️ ${pc} · 💕 ${pk}`);
+
+      document.getElementById("love-pill-text").textContent = parts.join(" · ");
+      document.getElementById("sync-dot").classList.toggle("online", store.online);
+      document.getElementById("stat-plane-num").textContent = String(pc);
+      document.getElementById("stat-poke-num").textContent = String(pk);
+
+      const nowSec = t.hh * 3600 + t.mm * 60 + t.ss;
+      let diff = (13 * 3600 + 14 * 60) - nowSec;
+      if (diff < 0) diff += 86400;
+      const dh = Math.floor(diff / 3600), dm = Math.floor((diff % 3600) / 60);
+      const isNow = t.hh === 13 && t.mm === 14;
+      document.getElementById("love-pill-badge").textContent = isNow ? "💕 13:14!" : "13:14";
+      const cdEl = document.getElementById("next-1314-countdown");
+      if (cdEl) {
+        cdEl.textContent = isNow
+          ? "💕 正是 13:14 心动时刻！"
+          : `距离下一次 13:14 心动提醒还有 ${dh} 小时 ${dm} 分钟（每晚 23:00 自动推送明日天气）`;
+      }
+
+      if (isNow) {
+        const key = "dc_1314_shown_" + t.dateStr;
+        if (!localStorage.getItem(key)) {
+          localStorage.setItem(key, "1");
+          trigger1314Moment(true);
+        }
+      }
+    }
+    setInterval(updateLovePillAndCountdowns, 1000);
+    document.getElementById("love-pill").addEventListener("click", () => window.DualCityOpenFeatureModal("love1314", store.role === "sg" ? 1 : 0));
+
+    function trigger1314Moment(notifyUnity) {
+      const t = getUtc8Parts();
+      const ann = store.anniversary || {};
+      const together = daysBetween(ann.startDate, t.dateStr);
+      const meetLeft = daysBetween(t.dateStr, ann.nextMeetDate);
+      const meta = [];
+      if (together !== null && together >= 0) meta.push(`在一起第 ${together + 1} 天`);
+      if (meetLeft !== null && meetLeft >= 0) meta.push(meetLeft === 0 ? "今天见面啦!" : `距见面 ${meetLeft} 天`);
+      meta.push("杭州 ↔ 新加坡 3,580 km");
+      document.getElementById("c1314-meta").textContent = meta.join(" · ");
+      const quote = (ann.custom1314Msg && ann.custom1314Msg.trim())
+        ? ann.custom1314Msg.trim()
+        : ROMANTIC_1314_QUOTES[Math.abs(t.dayNum) % ROMANTIC_1314_QUOTES.length];
+      document.getElementById("c1314-quote").textContent = quote;
+      document.getElementById("celebration-1314").classList.add("open");
+      if (notifyUnity && window.unityInstance) {
+        window.unityInstance.SendMessage("DualCityManager", "Trigger1314CelebrationFromWeb", "");
+      }
+    }
+    window.DualCityShow1314Card = function (subtitle) {
+      trigger1314Moment(false);
+      if (subtitle) document.getElementById("c1314-meta").textContent = subtitle;
+    };
+    document.getElementById("c1314-close-btn").addEventListener("click", () => document.getElementById("celebration-1314").classList.remove("open"));
+    document.getElementById("c1314-plane-btn").addEventListener("click", () => {
+      document.getElementById("celebration-1314").classList.remove("open");
+      if (window.unityInstance) window.unityInstance.SendMessage("DualCityManager", "LaunchPaperPlane", "");
+    });
+    document.getElementById("c1314-daily-btn").addEventListener("click", () => {
+      document.getElementById("celebration-1314").classList.remove("open");
+      window.DualCityOpenFeatureModal("daily", store.role === "sg" ? 1 : 0);
+    });
+    document.getElementById("btn-preview-1314").addEventListener("click", () => {
+      closeAllModals();
+      trigger1314Moment(true);
+    });
+
+    function renderDailyQuestionUI() {
+      ensureLocalDailyRecords();
+      const dq = store.dailyQuestion;
+      document.getElementById("dq-date-label").textContent = `今日一问 · ${dq.date}`;
+      document.getElementById("dq-question-text").textContent = DAILY_QUESTIONS[dq.questionIndex % DAILY_QUESTIONS.length];
+
+      const isHz = store.role === "hz";
+      const myAns = isHz ? dq.hzAnswer : dq.sgAnswer;
+      const taAns = isHz ? dq.sgAnswer : dq.hzAnswer;
+      const bothDone = Boolean(dq.hzAnswer && dq.sgAnswer);
+
+      document.getElementById("dq-my-label").textContent = isHz
+        ? "杭州的回答（两人都答完同时揭晓）"
+        : "新加坡的回答（两人都答完同时揭晓）";
+      document.getElementById("dq-answer-input").value = myAns || "";
+
+      const statusEl = document.getElementById("dq-reveal-status");
+      if (bothDone) statusEl.textContent = "🔓 双人答案已解锁！快看看 TA 写了什么~";
+      else if (myAns && !taAns) statusEl.textContent = "🔒 你已提交！等待 TA 回答后自动解锁彼此答案 ✨";
+      else if (!myAns && taAns) statusEl.textContent = "💌 TA 已经回答好啦，等你写完立刻解锁！";
+      else statusEl.textContent = "🎁 盲盒未开启：抢先写下你的回答吧~";
+
+      const hzEl = document.getElementById("dq-hz-ans");
+      const sgEl = document.getElementById("dq-sg-ans");
+      hzEl.classList.remove("answer-locked");
+      sgEl.classList.remove("answer-locked");
+
+      if (bothDone) {
+        hzEl.textContent = dq.hzAnswer;
+        sgEl.textContent = dq.sgAnswer;
+      } else {
+        hzEl.textContent = dq.hzAnswer ? (isHz ? dq.hzAnswer : "已封存，等你回答后解锁") : "尚未回答";
+        sgEl.textContent = dq.sgAnswer ? (!isHz ? dq.sgAnswer : "已封存，等你回答后解锁") : "尚未回答";
+        if (!isHz && dq.hzAnswer) hzEl.classList.add("answer-locked");
+        if (isHz && dq.sgAnswer) sgEl.classList.add("answer-locked");
+      }
+    }
+
+    document.getElementById("tab-daily-q").addEventListener("click", () => {
+      document.getElementById("tab-daily-q").classList.add("active");
+      document.getElementById("tab-daily-note").classList.remove("active");
+      document.getElementById("pane-daily-q").style.display = "block";
+      document.getElementById("pane-daily-note").style.display = "none";
+      renderDailyQuestionUI();
+    });
+    document.getElementById("tab-daily-note").addEventListener("click", () => {
+      document.getElementById("tab-daily-note").classList.add("active");
+      document.getElementById("tab-daily-q").classList.remove("active");
+      document.getElementById("pane-daily-q").style.display = "none";
+      document.getElementById("pane-daily-note").style.display = "block";
+    });
+
+    document.getElementById("dq-submit-btn").addEventListener("click", async () => {
+      const val = document.getElementById("dq-answer-input").value.trim();
+      if (!val) { window.DualCityShowToast("先写一句话再封存盲盒呀~"); return; }
+      ensureLocalDailyRecords();
+      if (store.role === "hz") store.dailyQuestion.hzAnswer = val;
+      else store.dailyQuestion.sgAnswer = val;
+      localStorage.setItem("dc_daily_q", JSON.stringify(store.dailyQuestion));
+      renderDailyQuestionUI();
+      await pushPatchToWorker({ dailyAnswer: val });
+      const both = Boolean(store.dailyQuestion.hzAnswer && store.dailyQuestion.sgAnswer);
+      window.DualCityShowToast(both ? "🔓 双人今日一问已解锁！" : "💌 回答已封存，等 TA 解锁~");
+      if (both && window.unityInstance) {
+        window.unityInstance.SendMessage("DualCityManager", "TriggerJoyCelebrationFromWeb", "");
+      }
+    });
+
+    window.DualCityOpenNoteInput = function (gameObjectName, methodName, initialText, titleText) {
+      store.noteCbObj = gameObjectName || "DualCityManager";
+      store.noteCbMethod = methodName || "OnNoteSubmitted";
+      document.getElementById("note-modal-title").textContent = titleText || "贴一张冰箱便利贴";
+      document.getElementById("note-input").value = initialText || "";
+      openModal("daily-modal");
+      document.getElementById("tab-daily-note").click();
+      setTimeout(() => document.getElementById("note-input").focus(), 60);
+    };
+
+    document.getElementById("note-confirm").addEventListener("click", async () => {
+      const text = document.getElementById("note-input").value.trim();
+      closeAllModals();
+      if (!text) return;
+      localStorage.setItem("dualcity_last_note", text);
+      window.DualCityShowToast("便利贴：" + text);
+      if (window.unityInstance) {
+        window.unityInstance.SendMessage(store.noteCbObj, store.noteCbMethod, text);
+      }
+      await pushPatchToWorker({ note: text });
+    });
+
+    function renderLove1314UI() {
+      document.getElementById("ann-start-date").value = store.anniversary.startDate || "";
+      document.getElementById("ann-meet-date").value = store.anniversary.nextMeetDate || "";
+      document.getElementById("ann-custom-msg").value = store.anniversary.custom1314Msg || "";
+      document.getElementById("sync-room-code").value = store.roomCode || "hz-sg-1314";
+      updateLovePillAndCountdowns();
+      updateSyncStatusHint();
+    }
+
+    function updateSyncStatusHint() {
+      const el = document.getElementById("sync-status-hint");
+      const pHz = store.pushStatus.hz ? "✅杭州已开推送" : "⏳杭州未开推送";
+      const pSg = store.pushStatus.sg ? "✅新加坡已开推送" : "⏳新加坡未开推送";
+      el.textContent = store.online
+        ? `🟢 已联机房间 [${store.roomCode}] · ${pHz} / ${pSg}（内置每天 13:14 心动 + 每晚 23:00 明日天气推送）`
+        : `🟡 正在连接双城同步服务...`;
+    }
+
+    document.getElementById("btn-save-ann").addEventListener("click", async () => {
+      store.anniversary = {
+        startDate: document.getElementById("ann-start-date").value || "",
+        nextMeetDate: document.getElementById("ann-meet-date").value || "",
+        custom1314Msg: document.getElementById("ann-custom-msg").value.trim(),
+      };
+      localStorage.setItem("dc_anniversary", JSON.stringify(store.anniversary));
+      updateLovePillAndCountdowns();
+      await pushPatchToWorker({ anniversary: store.anniversary });
+      window.DualCityShowToast("💕 纪念日与 13:14 设置已同步保存！");
+    });
+
+    document.getElementById("btn-save-sync").addEventListener("click", async () => {
+      store.roomCode = document.getElementById("sync-room-code").value.trim() || "hz-sg-1314";
+      localStorage.setItem("dc_room_code", store.roomCode);
+      const ok = await pollWorkerState(true);
+      window.DualCityShowToast(ok ? "🟢 双机云端同步成功！" : "连接中，请稍后重试");
+    });
+
+    function urlBase64ToUint8Array(base64String) {
+      const pad = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const b64 = (base64String + pad).replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(b64);
+      const arr = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+      return arr;
+    }
+
+    document.getElementById("btn-enable-push").addEventListener("click", async () => {
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      if (!("Notification" in window) || !("PushManager" in window)) {
+        window.DualCityShowToast(isStandalone ? "当前浏览器暂不支持 Web Push" : "iPhone 需先点 Safari「分享 → 添加到主屏幕」，再从桌面图标打开才能开启推送！");
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") {
+          window.DualCityShowToast("未获得通知权限，请在 iPhone 设置 → 通知里允许 BotHome2.0");
+          return;
+        }
+        const reg = swReg || (await navigator.serviceWorker.ready);
+        const keyRes = await fetch(`${store.workerUrl}/api/vapid-public-key`);
+        const keyJson = await keyRes.json();
+        if (!keyJson.publicKey) { window.DualCityShowToast("服务端推送密钥未配置"); return; }
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(keyJson.publicKey),
+          });
+        }
+        const subRes = await fetch(`${store.workerUrl}/api/push/subscribe?room=${encodeURIComponent(store.roomCode)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role: store.role, subscription: sub.toJSON() }),
+        });
+        const subData = await subRes.json();
+        if (subData.ok) {
+          store.pushStatus = subData.pushStatus || store.pushStatus;
+          updateSyncStatusHint();
+          window.DualCityShowToast("🔔 已开启每天 13:14 心动提醒 & 每晚 23:00 明日天气推送！");
+        }
+      } catch (e) {
+        window.DualCityShowToast("开启推送失败: " + (e.message || e));
+      }
+    });
+
+    document.getElementById("btn-test-push").addEventListener("click", async () => {
+      try {
+        const res = await fetch(`${store.workerUrl}/api/push/test1314?room=${encodeURIComponent(store.roomCode)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role: store.role }),
+        });
+        const data = await res.json();
+        const r = data.results && data.results[store.role];
+        if (r && r.ok) window.DualCityShowToast("🔔 测试推送已发出！留意锁屏通知");
+        else window.DualCityShowToast("请先点下方「开启 iOS 锁屏推送」");
+      } catch (_) {
+        window.DualCityShowToast("测试推送请求失败");
+      }
+    });
+
+    async function pushPatchToWorker(patch) {
+      if (!store.workerUrl) return false;
+      try {
+        const res = await fetch(`${store.workerUrl}/api/sync?room=${encodeURIComponent(store.roomCode)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.assign({ role: store.role }, patch)),
+        });
+        if (!res.ok) return false;
+        const data = await res.json();
+        store.online = true;
+        applyServerSnapshot(data, true);
+        return true;
+      } catch (_) {
+        store.online = false;
+        return false;
+      }
+    }
+
+    async function pollWorkerState(isInitial) {
+      if (!store.workerUrl) return false;
+      try {
+        const res = await fetch(`${store.workerUrl}/api/state?room=${encodeURIComponent(store.roomCode)}`);
+        if (!res.ok) return false;
+        const data = await res.json();
+        store.online = true;
+        applyServerSnapshot(data, Boolean(isInitial));
+        return true;
+      } catch (_) {
+        store.online = false;
+        updateSyncStatusHint();
+        return false;
+      }
+    }
+
+    function applyServerSnapshot(data, suppressEventAnimations) {
+      if (!data) return;
+      if (data.pushStatus) store.pushStatus = data.pushStatus;
+      if (data.anniversary && (data.anniversary.startDate || data.anniversary.nextMeetDate || data.anniversary.custom1314Msg)) {
+        store.anniversary = data.anniversary;
+        localStorage.setItem("dc_anniversary", JSON.stringify(store.anniversary));
+      }
+      if (data.dailyQuestion) {
+        store.dailyQuestion = data.dailyQuestion;
+        localStorage.setItem("dc_daily_q", JSON.stringify(store.dailyQuestion));
+        if (document.getElementById("daily-modal").classList.contains("open")) renderDailyQuestionUI();
+      }
+      if (data.dailyStats) {
+        store.dailyStats = data.dailyStats;
+        localStorage.setItem("dc_daily_stats", JSON.stringify(store.dailyStats));
+      }
+
+      const partnerRole = store.role === "hz" ? "sg" : "hz";
+      let triggerPlaneFrom = "";
+      let triggerPokeFrom = "";
+
+      if (data.lastPlane && data.lastPlane.id > store.lastSeenPlaneId) {
+        store.lastSeenPlaneId = data.lastPlane.id;
+        localStorage.setItem("dc_last_plane_id", String(store.lastSeenPlaneId));
+        if (!suppressEventAnimations && data.lastPlane.from === partnerRole) triggerPlaneFrom = partnerRole;
+      }
+      if (data.lastPoke && data.lastPoke.id > store.lastSeenPokeId) {
+        store.lastSeenPokeId = data.lastPoke.id;
+        localStorage.setItem("dc_last_poke_id", String(store.lastSeenPokeId));
+        if (!suppressEventAnimations && data.lastPoke.from === partnerRole) triggerPokeFrom = partnerRole;
+      }
+      if (data.note && data.note.ts > store.lastSeenNoteTs) {
+        store.lastSeenNoteTs = data.note.ts;
+        localStorage.setItem("dc_last_note_ts", String(store.lastSeenNoteTs));
+        if (!suppressEventAnimations && data.note.from === partnerRole && data.note.text) {
+          window.DualCityShowToast(`📝 收到 TA 的便利贴：${data.note.text}`);
+        }
+      }
+
+      if (window.unityInstance) {
+        const partnerData = data[partnerRole] || {};
+        const payload = {
+          partnerRole: partnerRole,
+          partnerScene: typeof partnerData.scene === "number" ? partnerData.scene : -1,
+          partnerState: typeof partnerData.state === "number" ? partnerData.state : -1,
+          triggerPlaneFrom: triggerPlaneFrom,
+          triggerPokeFrom: triggerPokeFrom,
+          noteText: (data.note && data.note.text) ? data.note.text : "",
+          planeCount: store.dailyStats ? (store.dailyStats.planeCount || 0) : -1,
+          pokeCount: store.dailyStats ? (store.dailyStats.pokeCount || 0) : -1,
+        };
+        window.unityInstance.SendMessage("DualCityManager", "ApplyRemoteSyncJson", JSON.stringify(payload));
+      }
+      updateLovePillAndCountdowns();
+      updateSyncStatusHint();
+    }
+
+    setInterval(() => { if (document.visibilityState === "visible" && store.workerUrl) pollWorkerState(false); }, 3000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && store.workerUrl) pollWorkerState(false); });
+
+    window.DualCityOpenFeatureModal = function (modalName, roleCode) {
+      if (roleCode === 0) { store.role = "hz"; localStorage.setItem("dc_role", "hz"); }
+      else if (roleCode === 1) { store.role = "sg"; localStorage.setItem("dc_role", "sg"); }
+      if (modalName === "daily") {
+        renderDailyQuestionUI();
+        openModal("daily-modal");
+        document.getElementById("tab-daily-q").click();
+      } else if (modalName === "love1314") {
+        renderLove1314UI();
+        openModal("love1314-modal");
+      }
+    };
+
+    window.DualCityPublishSyncEvent = function (jsonStr) {
+      try {
+        const ev = JSON.parse(jsonStr);
+        if (ev.role === "hz" || ev.role === "sg") {
+          store.role = ev.role;
+          localStorage.setItem("dc_role", ev.role);
+        }
+        const patch = {};
+        if (typeof ev.scene === "number" && typeof ev.state === "number") {
+          patch.myState = { scene: ev.scene, state: ev.state };
+        }
+        if (ev.plane) {
+          patch.plane = true;
+          ensureLocalDailyRecords();
+          store.dailyStats.planeCount = (store.dailyStats.planeCount || 0) + 1;
+          localStorage.setItem("dc_daily_stats", JSON.stringify(store.dailyStats));
+          updateLovePillAndCountdowns();
+        }
+        if (ev.poke) {
+          patch.poke = true;
+          ensureLocalDailyRecords();
+          store.dailyStats.pokeCount = (store.dailyStats.pokeCount || 0) + 1;
+          localStorage.setItem("dc_daily_stats", JSON.stringify(store.dailyStats));
+          updateLovePillAndCountdowns();
+        }
+        if (Object.keys(patch).length > 0) pushPatchToWorker(patch);
+      } catch (e) {
+        console.warn("[BotHomeSync] parse error:", e);
+      }
+    };
+
+    function handleDeepLink(rawUrl) {
+      try {
+        const u = new URL(rawUrl || window.location.href);
+        if (u.searchParams.get("trigger") === "1314") setTimeout(() => trigger1314Moment(true), 600);
+        else if (u.searchParams.get("open") === "daily") setTimeout(() => window.DualCityOpenFeatureModal("daily", store.role === "sg" ? 1 : 0), 500);
+      } catch (_) {}
+    }
+
+    const canvas = document.querySelector("#unity-canvas");
+    const loadingScreen = document.querySelector("#loading-screen");
+    const barFill = document.querySelector("#bar-fill");
+    const loadingText = document.querySelector("#loading-text");
+
+    const buildUrl = "Build";
+    const loaderUrl = buildUrl + "/a5078e1e5b6460419ed7b150487a1ca3.loader.js";
+    const config = {
+      dataUrl: buildUrl + "/dd0a04dd234813abf63d9d63271369e3.data.br",
+      frameworkUrl: buildUrl + "/8ca0efeca65081247ffc059db3a414c5.framework.js.br",
+      codeUrl: buildUrl + "/74427909f75e83121ae4d9dc28877341.wasm.br",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "BotHome",
+      productName: "BotHome2.0",
+      productVersion: "2.0.0",
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 3),
+      showBanner: (msg, type) => {
+        console.warn("[Unity Banner]", type, msg);
+        if (type === "error") {
+          const errBox = document.getElementById("loading-text");
+          if (errBox) errBox.textContent = "运行报错: " + msg;
+          else if (typeof window.DualCityShowToast === "function") window.DualCityShowToast("报错: " + msg);
+        }
+      }
+    };
+
+    const script = document.createElement("script");
+    script.src = loaderUrl;
+    script.onload = () => {
+      createUnityInstance(canvas, config, (progress) => {
+        const pct = Math.round(progress * 100);
+        barFill.style.width = pct + "%";
+        loadingText.textContent = "正在打开小窝... " + pct + "%";
+      }).then((unityInstance) => {
+        window.unityInstance = unityInstance;
+        loadingScreen.classList.add("hidden");
+        setTimeout(() => loadingScreen.remove(), 450);
+        document.getElementById("love-pill").classList.add("visible");
+        sendRealSafeAreaToUnity();
+        setTimeout(sendRealSafeAreaToUnity, 400);
+        updateLovePillAndCountdowns();
+        if (store.workerUrl) pollWorkerState(true);
+        handleDeepLink(window.location.href);
+      }).catch((err) => {
+        loadingText.textContent = "加载失败: " + err;
+      });
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>
